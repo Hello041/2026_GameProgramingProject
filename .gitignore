@@ -1,0 +1,74 @@
+# Unity 생성 폴더
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.log
+
+# 에셋 .meta는 항상 커밋 (대응하는 에셋이 무시될 때만 제외)
+!/[Aa]ssets/**/*.meta
+
+# 에셋 스토어 도구 / 자동 생성 플러그인
+/[Aa]ssets/AssetStoreTools*
+/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# IDE (Visual Studio / Rider / VS Code)
+.vs/
+.idea/
+.vscode/
+.utmp/
+.gradle/
+.consulo/
+ExportedObj/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# 디버그 심볼 파일의 .meta
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 크래시 리포트
+sysinfo.txt
+mono_crash.*
+crashlytics-build.properties
+
+# 빌드 결과물
+*.apk
+*.aab
+*.unitypackage
+*.unitypackage.meta
+*.app
+
+# 테스트 러너가 만드는 임시 씬
+InitTestScene*.unity*
+
+# Addressables 빌드 결과
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Claude Code 로컬 설정
+.claude/settings.local.json
