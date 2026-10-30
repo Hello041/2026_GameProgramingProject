@@ -1,6 +1,7 @@
-# 5주차 진행 상황 (2026-10-27)
+# 5주차 진행 상황 (2026-10-30 갱신, 완료)
 
 기준 문서: `Docs/prompts/week05.md`, `Docs/spec.md` 2.2·3.5절
+커밋: `01c8dd9 feat: 스켈레톤 - Ready/Playing/Result 게임 루프`
 
 ## 완료
 
@@ -17,23 +18,28 @@
 
 ### MCP로 한 에디터 작업
 - 레이어 `Player`(8), `World`(9), `Interaction`(10) 등록
-- 씬 `Assets/_Project/Scenes/Main.unity` 생성: `Main Camera`(0,1,-10), `Directional Light`, `GameRoot`(GameRoot+RunStats+DebugKeys), `ResetProbe` 큐브(targetRenderer 연결)
-- 씬 저장, Build Settings 씬 목록을 Main 하나로 변경 (종료 전 File > Save Project 필요 — 디스크 반영 미확인)
+- 씬 `Assets/_Project/Scenes/Main.unity` 생성: `Main Camera`, `Directional Light`, `GameRoot`(GameRoot+RunStats+DebugKeys), `ResetProbe` 큐브(targetRenderer 연결)
+- Build Settings 씬 목록을 Main 하나로 변경
 
-## 남은 일 (사람이 할 작업)
-1. 한글 폰트(예: Noto Sans KR)로 TMP Font Asset 생성 (기본 폰트는 한글 없음)
-2. Canvas(Screen Space Overlay, Scale With Screen Size 1920×1080) + EventSystem(InputSystemUIInputModule)
-3. 패널 3개: `ReadyPanel`(TitleText "제목 미정", ControlsText, StartButton "게임 시작"), `HudPanel`(투명, TimeText), `ResultPanel`(ClearTimeText, SwitchCountText, FallCountText, RestartButton "다시하기", TitleButton "처음으로")
-4. 값 텍스트 4개에 `RunStatsText` 추가 — RunStats는 GameRoot 오브젝트, Text는 자기 자신
-   - TimeText: ElapsedTime / `{0}`
-   - ClearTimeText: ElapsedTime / `클리어 시간  {0}`
-   - SwitchCountText: DimensionSwitchCount / `전환 횟수  {0}`
-   - FallCountText: FallCount / `낙하 횟수  {0}`
-5. Canvas에 `StatePanelSwitcher` 추가, 패널 3개 연결
-6. 버튼 OnClick → GameRoot: Start=`StartGame()`, Restart=`RestartGame()`, Title=`ReturnToTitle()`
-7. 씬 저장 후 완료 기준 확인 (Ready만 보임 → 시작 시 타이머 → F1 결과 → 다시하기 시 ResetProbe 복구·타이머 0 → 처음으로 시 기록 0 → 10회 반복 오류 없음)
-8. 커밋 (아직 커밋 안 함). `Assets/Settings/Mobile_RPAsset.asset`, `ProjectSettings/SceneTemplateSettings.json`은 Unity가 자동 변경한 것이므로 확인 후 포함 여부 결정
+### 사람이 한 에디터 작업
+- 한글 TMP 폰트 `Fonts/NotoSansKR-Regular SDF.asset` 생성
+- Canvas(Screen Space Overlay, Scale With Screen Size 1920×1080) + EventSystem(InputSystemUIInputModule)
+- 패널 3개
+  - `ReadyPanel`: TitleText, ControlsText, StartButton "게임 시작"
+  - `HudPanel`: TimeText
+  - `ResultPanel`: ClearTimeText, SwitchCountText, FallCountText, RestartButton "다시하기", TitleButton "처음으로"
+- `RunStatsText` 4개 연결 (TimeText `{0}`, ClearTimeText `클리어 시간  {0}`, SwitchCountText `전환 횟수 {0}`, FallCountText `낙하 횟수 {0}`)
+- Canvas에 `StatePanelSwitcher`, 패널 3개 연결
+- 버튼 OnClick → GameRoot 오브젝트: Start=`StartGame()`, Restart=`RestartGame()`, Title=`ReturnToTitle()`
+  - StartButton에 처음에 `GameRoot.cs` 스크립트 파일이 연결되어 있던 것을 씬의 GameRoot 오브젝트로 바로잡음
+- 플레이 확인 후 커밋 (콘솔에 게임 스크립트 오류 없음. 10회 반복 결과는 따로 기록하지 않음)
 
 ## 명세와 다르게 한 부분
 - 디버그 키는 `GameInput.inputactions` 대신 `Keyboard.current` 직접 사용 (디버그 전용 코드라 게임 입력 액션에 섞지 않음)
 - 주차 파일 경로가 `Docs/weeks/`가 아니라 `Docs/prompts/`에 있음
+- TitleText 문구가 "제목 미정"이 아니라 "메인 타이틀"
+
+## 참고
+- F1은 즉시 클리어(Result 전환)라 결과 화면에서 이어 하기는 없음. 일시정지·이어하기는 11주차 `Paused`에서 구현
+- 결과 화면의 전환·낙하 횟수 표시는 명세 2.2(130~131행)에 있는 항목. 빼려면 명세도 함께 수정
+- 결과 화면 형식 문자열의 `{0}` 앞 공백이 클리어 시간(2칸)과 횟수(1칸)가 달라 줄이 안 맞아 보일 수 있음

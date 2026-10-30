@@ -1,0 +1,114 @@
+using System.Collections;
+using UnityEngine;
+
+// Cinemachine은 직교↔원근 전환을 지원하지 않아 직접 전환한다. 투영 행렬은 대입하지 않는다.
+public class CameraController : MonoBehaviour, IResettable
+{
+    [SerializeField] private Camera cam;
+    [SerializeField] private Transform target;
+    [SerializeField] private DimensionMode dimensionMode;
+    [SerializeField] private DimensionTransitionConfig transition;
+    [SerializeField] private CameraPreset preset2D;
+    [SerializeField] private CameraPreset preset3D;
+
+    private CameraPreset current;
+    private Vector3 followPoint;
+    private Vector3 followVelocity;
+    private Coroutine transitionRoutine;
+    private bool snapPending = true;
+
+    private void Awake()
+    {
+        if (cam == null || target == null || dimensionMode == null || transition == null
+            || preset2D == null || preset3D == null)
+            Debug.LogError("CameraController: 인스펙터 참조가 비어 있습니다.", this);
+
+        current = preset2D;
+    }
+
+    private void OnEnable()
+    {
+        GameRoot.Instance.Register(this);
+        dimensionMode.OnSwitchStarted += HandleSwitchStarted;
+    }
+
+    private void OnDisable()
+    {
+        dimensionMode.OnSwitchStarted -= HandleSwitchStarted;
+        if (GameRoot.Instance != null) GameRoot.Instance.Unregister(this);
+    }
+
+    private void LateUpdate()
+    {
+        // 리셋 순서상 플레이어가 아직 옮겨지지 않았을 수 있어, 스냅은 다음 LateUpdate에서 한다.
+        if (snapPending)
+        {
+            snapPending = false;
+            followPoint = target.position;
+            followVelocity = Vector3.zero;
+            transform.SetPositionAndRotation(current.PositionFor(followPoint), current.Rotation);
+            current.ApplyLens(cam);
+            return;
+        }
+
+        if (transitionRoutine != null) return;
+
+        UpdateFollowPoint(current);
+        transform.position = Vector3.SmoothDamp(transform.position, current.PositionFor(followPoint),
+            ref followVelocity, current.FollowSmoothTime);
+    }
+
+    private void UpdateFollowPoint(CameraPreset preset)
+    {
+        Vector3 t = target.position;
+        float dy = t.y - followPoint.y;
+        float deadZone = preset.VerticalDeadZone;
+        float y = Mathf.Abs(dy) > deadZone ? t.y - Mathf.Sign(dy) * deadZone : followPoint.y;
+        followPoint = new Vector3(t.x, y, t.z);
+    }
+
+    private void HandleSwitchStarted(Dimension mode, float targetZ)
+    {
+        if (transitionRoutine != null) StopCoroutine(transitionRoutine);
+        transitionRoutine = StartCoroutine(Transition(mode == Dimension.Mode2D ? preset2D : preset3D));
+    }
+
+    // 0~0.15초, 0.55~0.7초는 (7주차) 도트 격자 연출 구간이라 카메라가 정지해 있다.
+    private IEnumerator Transition(CameraPreset to)
+    {
+        Vector3 fromPosition = transform.position;
+        Quaternion fromRotation = transform.rotation;
+        bool projectionSwitched = false;
+        float time = 0f;
+
+        while (time < transition.Duration)
+        {
+            time += Time.deltaTime;
+            UpdateFollowPoint(to);
+
+            if (!projectionSwitched && time >= transition.ProjectionSwitch)
+            {
+                to.ApplyLens(cam);
+                projectionSwitched = true;
+            }
+
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(transition.BlendStart, transition.BlendEnd, time));
+            transform.SetPositionAndRotation(
+                Vector3.Lerp(fromPosition, to.PositionFor(followPoint), k),
+                Quaternion.Slerp(fromRotation, to.Rotation, k));
+            yield return null;
+        }
+
+        current = to;
+        followVelocity = Vector3.zero;
+        transitionRoutine = null;
+    }
+
+    public void OnReset(ResetScope scope)
+    {
+        if (transitionRoutine != null) StopCoroutine(transitionRoutine);
+        transitionRoutine = null;
+        current = preset2D;
+        snapPending = true;
+    }
+}
