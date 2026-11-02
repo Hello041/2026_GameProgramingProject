@@ -7,13 +7,18 @@ public class PlayerController : MonoBehaviour, IResettable
 {
     [SerializeField] private PlayerMovementConfig config;
     [SerializeField] private Rigidbody rb;
+    [Tooltip("3D 몸")]
     [SerializeField] private CapsuleCollider body;
+    [Tooltip("2D 몸의 가운데 상자. 같은 오브젝트에 Z로 누운 캡슐 2개가 함께 있고, 이 오브젝트를 켜고 끈다. Z 길이는 상자에서 읽는다")]
+    [SerializeField] private BoxCollider body2D;
     [SerializeField] private PlayerInteractionSensor sensor;
     [SerializeField] private DimensionMode dimensionMode;
     [SerializeField] private InputActionReference moveAction;
     [SerializeField] private InputActionReference jumpAction;
+    [SerializeField] private InputActionReference interactAction;
     [Tooltip("3D 이동 방향 기준. 이 카메라의 Yaw만 반영한다")]
     [SerializeField] private Transform viewCamera;
+    [Tooltip("World 레이어. 접지 판정과 3D→2D 겹침 검사에 쓴다")]
     [SerializeField] private LayerMask groundMask;
     [Tooltip("3D에서만 켜는 발밑 그림자 (Decal Projector)")]
     [SerializeField] private GameObject footShadow;
@@ -26,7 +31,14 @@ public class PlayerController : MonoBehaviour, IResettable
     public Vector3 Position => rb.position;
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
 
+    // 제단 위에서 E를 누를 수 있는 상태. HUD 안내도 이 값을 쓴다.
+    public bool CanUseAltar =>
+        sensor.Altar != null && IsGrounded && !IsClimbing
+        && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsSwitching;
+
     public event Action Jumped;
+    // 3D→2D 전환이 겹침 검사에 막혔을 때
+    public event Action SwitchBlocked;
 
     private Vector3 startPosition;
     private Vector2 moveInput;
@@ -37,13 +49,14 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        if (config == null || rb == null || body == null || sensor == null || dimensionMode == null
-            || moveAction == null || jumpAction == null || viewCamera == null || footShadow == null)
+        if (config == null || rb == null || body == null || body2D == null || sensor == null || dimensionMode == null
+            || moveAction == null || jumpAction == null || interactAction == null || viewCamera == null || footShadow == null)
             Debug.LogError("PlayerController: 인스펙터 참조가 비어 있습니다.", this);
 
         startPosition = rb.position;
         rb.useGravity = false;
         rb.constraints = ConstraintsFor(Dimension.Mode2D);
+        SetBody(Dimension.Mode2D);
         footShadow.SetActive(false);
     }
 
@@ -51,6 +64,7 @@ public class PlayerController : MonoBehaviour, IResettable
     {
         moveAction.action.Enable();
         jumpAction.action.Enable();
+        interactAction.action.Enable();
         GameRoot.Instance.Register(this);
         GameRoot.Instance.OnStateChanged += HandleStateChanged;
         dimensionMode.OnSwitchStarted += HandleSwitchStarted;
@@ -81,13 +95,28 @@ public class PlayerController : MonoBehaviour, IResettable
             jumpPressedTime = Time.time;
             jumpPressedInAir = !IsGrounded;
         }
+
+        if (interactAction.action.WasPressedThisFrame() && CanUseAltar)
+            RequestSwitch(sensor.Altar.CenterZ);
+    }
+
+    // 제단 E와 디버그 Tab이 함께 쓴다. 3D→2D는 겹침 검사를 통과해야 전환한다.
+    public void RequestSwitch(float targetZ)
+    {
+        if (dimensionMode.IsSwitching) return;
+        if (Mode == Dimension.Mode3D && !CanSwitchTo2D(targetZ))
+        {
+            SwitchBlocked?.Invoke();
+            return;
+        }
+        dimensionMode.RequestSwitch(targetZ);
     }
 
     private void FixedUpdate()
     {
         if (rb.isKinematic) return;
 
-        sensor.Scan(rb.position);
+        sensor.Scan(rb.position, Mode);
         IsGrounded = CheckGround();
         if (IsGrounded) lastGroundedTime = Time.time;
 
@@ -191,8 +220,36 @@ public class PlayerController : MonoBehaviour, IResettable
         Vector3 bottomSphere = rb.position + body.center + Vector3.down * (body.height * 0.5f - body.radius);
         Vector3 origin = bottomSphere + Vector3.up * 0.05f;
         float distance = 0.05f + (body.radius - castRadius) + config.GroundCheckDistance;
+
+        if (Mode == Dimension.Mode2D)
+        {
+            // 2D 몸 아래쪽 누운 캡슐과 같은 모양으로 검사해, 다른 깊이의 발판 위에서도 접지로 본다.
+            Vector3 along = Vector3.forward * (body2D.size.z * 0.5f - castRadius);
+            return Physics.CapsuleCast(origin - along, origin + along, castRadius, Vector3.down, out _,
+                distance, groundMask, QueryTriggerInteraction.Ignore);
+        }
+
         return Physics.SphereCast(origin, castRadius, Vector3.down, out _, distance, groundMask,
             QueryTriggerInteraction.Ignore);
+    }
+
+    // 2D 몸(누운 캡슐 2개 + 가운데 상자)보다 약간 작은 모양으로 World와의 겹침을 본다.
+    private bool CanSwitchTo2D(float targetZ)
+    {
+        Vector3 center = rb.position + body.center;
+        center.z = targetZ;
+        float inset = config.OverlapCheckInset;
+        float radius = body.radius - inset;
+        float circleOffset = body.height * 0.5f - body.radius;
+        float halfLength = body2D.size.z * 0.5f - inset;
+        Vector3 along = Vector3.forward * (halfLength - radius);
+        Vector3 lower = center + Vector3.down * circleOffset;
+        Vector3 upper = center + Vector3.up * circleOffset;
+
+        return !Physics.CheckCapsule(lower - along, lower + along, radius, groundMask, QueryTriggerInteraction.Ignore)
+            && !Physics.CheckCapsule(upper - along, upper + along, radius, groundMask, QueryTriggerInteraction.Ignore)
+            && !Physics.CheckBox(center, new Vector3(radius, circleOffset, halfLength), Quaternion.identity,
+                groundMask, QueryTriggerInteraction.Ignore);
     }
 
     private void HandleStateChanged(GameState state) => UpdateFrozen();
@@ -207,6 +264,8 @@ public class PlayerController : MonoBehaviour, IResettable
         rb.constraints = ConstraintsFor(mode);
         Vector3 position = rb.position;
         if (position.z != targetZ) rb.position = new Vector3(position.x, position.y, targetZ);
+        // 2D→3D는 Z 재배치 뒤에 몸을 바꾼다. 3D→2D 겹침 검사는 RequestSwitch에서 이미 통과했다.
+        SetBody(mode);
         footShadow.SetActive(mode == Dimension.Mode3D);
     }
 
@@ -224,6 +283,12 @@ public class PlayerController : MonoBehaviour, IResettable
 
         if (frozen) rb.linearVelocity = Vector3.zero;
         rb.isKinematic = frozen;
+    }
+
+    private void SetBody(Dimension mode)
+    {
+        body2D.gameObject.SetActive(mode == Dimension.Mode2D);
+        body.enabled = mode == Dimension.Mode3D;
     }
 
     private static RigidbodyConstraints ConstraintsFor(Dimension mode) =>
@@ -247,6 +312,7 @@ public class PlayerController : MonoBehaviour, IResettable
         // 카메라가 같은 프레임에 transform 위치를 읽으므로 transform도 함께 옮긴다.
         rb.position = startPosition;
         transform.position = startPosition;
+        SetBody(Dimension.Mode2D);
         footShadow.SetActive(false);
         UpdateFrozen();
     }

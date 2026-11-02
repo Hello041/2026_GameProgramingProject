@@ -90,6 +90,107 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7476875349573967862
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 217214675967844222}
+  - component: {fileID: 3402962968848940660}
+  - component: {fileID: 4615443455898010958}
+  - component: {fileID: 8425523118535706453}
+  m_Layer: 8
+  m_Name: Body2D
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &217214675967844222
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7476875349573967862}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2258444653797157909}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3402962968848940660
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7476875349573967862}
+  m_Material: {fileID: 13400000, guid: 1bcf3c25d9f44e64cbe34e1914a30d0c, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.4
+  m_Height: 40
+  m_Direction: 2
+  m_Center: {x: 0, y: -0.4, z: 0}
+--- !u!136 &4615443455898010958
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7476875349573967862}
+  m_Material: {fileID: 13400000, guid: 1bcf3c25d9f44e64cbe34e1914a30d0c, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.4
+  m_Height: 40
+  m_Direction: 2
+  m_Center: {x: 0, y: 0.4, z: 0}
+--- !u!65 &8425523118535706453
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7476875349573967862}
+  m_Material: {fileID: 13400000, guid: 1bcf3c25d9f44e64cbe34e1914a30d0c, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.8, y: 0.8, z: 40}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8288241516783784061
 GameObject:
   m_ObjectHideFlags: 0
@@ -125,6 +226,7 @@ Transform:
   m_Children:
   - {fileID: 3534574967506479778}
   - {fileID: 6541995354502989023}
+  - {fileID: 217214675967844222}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &4094650723316279676
@@ -190,6 +292,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractionSensor
   body: {fileID: 5854574338726017889}
+  body2D: {fileID: 8425523118535706453}
   interactionMask:
     serializedVersion: 2
     m_Bits: 1024
@@ -208,10 +311,13 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: c340e071286b4a044aefc62d40936e81, type: 2}
   rb: {fileID: 4094650723316279676}
   body: {fileID: 5854574338726017889}
+  body2D: {fileID: 8425523118535706453}
   sensor: {fileID: 4209604622505185505}
   dimensionMode: {fileID: 0}
   moveAction: {fileID: -8401688793145982935, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   jumpAction: {fileID: 4984446653715445054, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
+  interactAction: {fileID: -2359319760585672887, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
+  viewCamera: {fileID: 0}
   groundMask:
     serializedVersion: 2
     m_Bits: 512

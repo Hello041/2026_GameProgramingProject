@@ -3,11 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-// F1 = 즉시 클리어, F2 = 즉시 재시작, Tab = 제단 없이 현재 Z에서 차원 전환 (개발 빌드 전용)
+// F1 = 즉시 클리어, F2 = 즉시 재시작, Tab = 제단 없이 현재 Z에서 차원 전환, 3D→2D는 겹침 검사 (개발 빌드 전용)
 public class DebugKeys : MonoBehaviour
 {
-    [SerializeField] private DimensionMode dimensionMode;
-    [SerializeField] private Transform player;
+    [SerializeField] private PlayerController player;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void Update()
@@ -20,7 +19,7 @@ public class DebugKeys : MonoBehaviour
 
         // TODO(14주차): 삭제
         if (keyboard.tabKey.wasPressedThisFrame && GameRoot.Instance.State == GameState.Playing)
-            dimensionMode.RequestSwitch(player.position.z);
+            player.RequestSwitch(player.Position.z);
     }
 #endif
 }

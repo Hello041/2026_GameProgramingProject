@@ -2,16 +2,31 @@ using UnityEngine;
 
 public class RunStats : MonoBehaviour, IResettable
 {
+    [SerializeField] private DimensionMode dimensionMode;
+
     public float ElapsedTime { get; private set; }
     public int DimensionSwitchCount { get; private set; }
     public int FallCount { get; private set; }
 
-    private void OnEnable() => GameRoot.Instance.Register(this);
+    private void Awake()
+    {
+        if (dimensionMode == null) Debug.LogError("RunStats: DimensionMode가 비어 있습니다.", this);
+    }
+
+    private void OnEnable()
+    {
+        GameRoot.Instance.Register(this);
+        dimensionMode.OnSwitchStarted += HandleSwitchStarted;
+    }
 
     private void OnDisable()
     {
+        dimensionMode.OnSwitchStarted -= HandleSwitchStarted;
         if (GameRoot.Instance != null) GameRoot.Instance.Unregister(this);
     }
+
+    // 제단 E·디버그 Tab 모두 전환이 실제로 시작될 때 센다.
+    private void HandleSwitchStarted(Dimension mode, float targetZ) => AddDimensionSwitch();
 
     private void Update()
     {
@@ -19,7 +34,6 @@ public class RunStats : MonoBehaviour, IResettable
             ElapsedTime += Time.deltaTime;
     }
 
-    // TODO(7주차): 차원 전환 완료 시 호출
     public void AddDimensionSwitch() => DimensionSwitchCount++;
 
     // TODO(6주차 이후): 낙하 리스폰 시 호출
