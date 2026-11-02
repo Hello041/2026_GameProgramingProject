@@ -11,7 +11,7 @@ public class PlayerDebugDisplay : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private bool visible = true;
     private bool measuring;
-    private float jumpTime;
+    private bool leftGround;
     private Vector3 jumpStart;
     private float jumpPeakY;
     private float lastHeight;
@@ -29,7 +29,7 @@ public class PlayerDebugDisplay : MonoBehaviour
     private void HandleJumped()
     {
         measuring = true;
-        jumpTime = Time.time;
+        leftGround = false;
         jumpStart = player.Position;
         jumpPeakY = jumpStart.y;
     }
@@ -40,7 +40,10 @@ public class PlayerDebugDisplay : MonoBehaviour
 
         Vector3 p = player.Position;
         jumpPeakY = Mathf.Max(jumpPeakY, p.y);
-        if (Time.time > jumpTime && (player.IsGrounded || player.IsClimbing))
+        // 실행 순서에 따라 점프 직후 프레임에는 점프 전 접지 값이 남아 있으므로, 공중을 한 번 확인한 뒤에만 착지로 본다.
+        bool landed = player.IsGrounded || player.IsClimbing;
+        if (!landed) leftGround = true;
+        else if (leftGround)
         {
             measuring = false;
             lastHeight = jumpPeakY - jumpStart.y;
