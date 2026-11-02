@@ -2274,6 +2274,7 @@ GameObject:
   - component: {fileID: 1014402000}
   - component: {fileID: 1014401999}
   - component: {fileID: 1014402002}
+  - component: {fileID: 1014402003}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2373,6 +2374,24 @@ MonoBehaviour:
   transition: {fileID: 11400000, guid: 74ad9a11cf0fa2848b40cfa54d6d3431, type: 2}
   preset2D: {fileID: 11400000, guid: fad333c965c0ea342acf4cec78d958d8, type: 2}
   preset3D: {fileID: 11400000, guid: fd87c7be05b4c494fb2af771d94a481f, type: 2}
+--- !u!114 &1014402003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1014401998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b76b3358db823f64b9f82474bf0c02ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DimensionFX
+  dimensionMode: {fileID: 1468935098}
+  transition: {fileID: 11400000, guid: 74ad9a11cf0fa2848b40cfa54d6d3431, type: 2}
+  preset2D: {fileID: 11400000, guid: fad333c965c0ea342acf4cec78d958d8, type: 2}
+  preset3D: {fileID: 11400000, guid: fd87c7be05b4c494fb2af771d94a481f, type: 2}
+  cam: {fileID: 1014402000}
+  waveTarget: {fileID: 5902625407942815604}
 --- !u!1 &1034425428
 GameObject:
   m_ObjectHideFlags: 0
