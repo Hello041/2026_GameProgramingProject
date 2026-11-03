@@ -25,6 +25,18 @@ public class PlayerMovementConfig : ScriptableObject
     [Header("사다리")]
     [SerializeField] private float climbSpeed = 3f;
 
+    [Header("블록 밀기 (3D, F로 잡고 블록 쪽으로 입력하면 민다)")]
+    [Tooltip("잡은 채 이 시간 동안 계속 밀면 블록이 한 칸 움직인다 (초). 0.15 ~ 0.3에서 조정")]
+    [SerializeField] private float pushDelay = 0.2f;
+    [Tooltip("몸 둘레에서 잡을 블록을 찾는 거리 (m)")]
+    [SerializeField] private float grabReach = 0.15f;
+    [Tooltip("잡은 동안 블록 면과 몸 사이 간격 (m)")]
+    [SerializeField] private float grabGap = 0.02f;
+    [Tooltip("잡은 동안 면 정면 위치로 끌어당기는 세기 (1/초). 클수록 빨리 붙는다")]
+    [SerializeField] private float grabAlignRate = 10f;
+    [Tooltip("입력과 미는 방향의 내적이 이 값보다 크면 민다. 0에 가까울수록 대각선 입력도 받는다")]
+    [SerializeField] private float grabPushMinDot = 0.3f;
+
     public float MoveSpeed => moveSpeed;
     public float GroundDeceleration => groundDeceleration;
     public float CoyoteTime => coyoteTime;
@@ -32,6 +44,11 @@ public class PlayerMovementConfig : ScriptableObject
     public float GroundCheckDistance => groundCheckDistance;
     public float OverlapCheckInset => overlapCheckInset;
     public float ClimbSpeed => climbSpeed;
+    public float PushDelay => pushDelay;
+    public float GrabReach => grabReach;
+    public float GrabGap => grabGap;
+    public float GrabAlignRate => grabAlignRate;
+    public float GrabPushMinDot => grabPushMinDot;
 
     public float RiseGravity => 2f * jumpHeight / (timeToApex * timeToApex);
     public float FallGravity => RiseGravity * fallGravityMultiplier;

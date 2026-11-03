@@ -317,6 +317,7 @@ MonoBehaviour:
   moveAction: {fileID: -8401688793145982935, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   jumpAction: {fileID: 4984446653715445054, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   interactAction: {fileID: -2359319760585672887, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
+  grabAction: {fileID: -3311461144421628869, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   viewCamera: {fileID: 0}
   groundMask:
     serializedVersion: 2

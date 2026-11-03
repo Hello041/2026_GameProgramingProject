@@ -17,7 +17,8 @@ public class TriggeredMover : MonoBehaviour, IResettable
     [SerializeField] private bool pushesPlayer;
     [Tooltip("경로에 있으면 대기하는 대상. Player 레이어")]
     [SerializeField] private LayerMask blockerMask;
-    // TODO(10주차 B단계): 밀 수 있는 블록도 대기 대상에 넣기
+    [Tooltip("밀 수 있는 블록을 찾을 레이어. World 레이어 (kinematic끼리는 부딪히지 않아 뚫고 지나가지 않게)")]
+    [SerializeField] private LayerMask blockMask;
     [Tooltip("대상 윗면 위로 '위에 있음'을 검사하는 높이 (m)")]
     [SerializeField] private float topCheckHeight = 0.1f;
 
@@ -26,7 +27,7 @@ public class TriggeredMover : MonoBehaviour, IResettable
 
     public bool IsBusy { get; private set; }
 
-    private readonly Collider[] hits = new Collider[8];
+    private readonly Collider[] hits = new Collider[16];
     private Vector3 positionA;
     private Vector3 boundsOffset;
     private Vector3 halfSize;
@@ -94,8 +95,19 @@ public class TriggeredMover : MonoBehaviour, IResettable
         max.y += topCheckHeight + Skin;
 
         carried = null;
-        int count = Physics.OverlapBoxNonAlloc((min + max) * 0.5f, (max - min) * 0.5f, hits, Quaternion.identity,
-            blockerMask, QueryTriggerInteraction.Ignore);
+        Vector3 center = (min + max) * 0.5f;
+        Vector3 half = (max - min) * 0.5f;
+
+        int blockCount = Physics.OverlapBoxNonAlloc(center, half, hits, Quaternion.identity, blockMask,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < blockCount; i++)
+        {
+            Rigidbody other = hits[i].attachedRigidbody;
+            if (other != null && other.TryGetComponent(out PushableBlock _)) return true;
+        }
+
+        int count = Physics.OverlapBoxNonAlloc(center, half, hits, Quaternion.identity, blockerMask,
+            QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             Rigidbody body = hits[i].attachedRigidbody;

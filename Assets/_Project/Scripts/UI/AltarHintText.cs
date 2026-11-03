@@ -1,13 +1,15 @@
 using TMPro;
 using UnityEngine;
 
-// 제단 위에서는 전환 안내, 3D→2D 전환이 겹침으로 막히면 잠시 경고 문구를 띄운다.
+// 조작 안내 문구: 제단 위에서는 전환 안내, 블록 옆에서는 잡기·밀기 안내. 3D→2D 전환이 겹침으로 막히면 잠시 경고 문구를 띄운다.
 public class AltarHintText : MonoBehaviour, IResettable
 {
     [SerializeField] private PlayerController player;
     [SerializeField] private TMP_Text text;
     [SerializeField] private string switchHint = "[E] 차원 전환";
     [SerializeField] private string blockedHint = "공간이 막혀 있어 2D로 돌아갈 수 없습니다";
+    [SerializeField] private string grabHint = "[F] 블록 잡기";
+    [SerializeField] private string pushHint = "[F 누른 채 방향키] 블록 밀기";
     [Tooltip("막힘 안내를 보여 주는 시간 (초)")]
     [SerializeField] private float blockedHintDuration = 1.5f;
 
@@ -36,7 +38,10 @@ public class AltarHintText : MonoBehaviour, IResettable
     private void Update()
     {
         if (Time.time < blockedUntil) text.text = blockedHint;
-        else text.text = player.CanUseAltar ? switchHint : string.Empty;
+        else if (player.CanUseAltar) text.text = switchHint;
+        else if (player.IsGrabbing) text.text = pushHint;
+        else if (player.CanGrab) text.text = grabHint;
+        else text.text = string.Empty;
     }
 
     public void OnReset(ResetScope scope) => blockedUntil = float.NegativeInfinity;

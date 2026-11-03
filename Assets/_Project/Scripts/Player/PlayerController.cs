@@ -16,6 +16,8 @@ public class PlayerController : MonoBehaviour, IResettable
     [SerializeField] private InputActionReference moveAction;
     [SerializeField] private InputActionReference jumpAction;
     [SerializeField] private InputActionReference interactAction;
+    [Tooltip("블록 잡기 (F)")]
+    [SerializeField] private InputActionReference grabAction;
     [Tooltip("3D 이동 방향 기준. 이 카메라의 Yaw만 반영한다")]
     [SerializeField] private Transform viewCamera;
     [Tooltip("World 레이어. 접지 판정과 3D→2D 겹침 검사에 쓴다")]
@@ -28,6 +30,9 @@ public class PlayerController : MonoBehaviour, IResettable
     // 접지 판정에 걸린 World 콜라이더. 승강 발판이 태운 플레이어를 알아보는 데 쓴다.
     public Collider GroundCollider { get; private set; }
     public bool IsClimbing { get; private set; }
+    public bool IsGrabbing => grabbedBlock != null;
+    // 손 닿는 곳에 잡을 수 있는 블록이 있음. HUD 안내도 이 값을 쓴다.
+    public bool CanGrab => grabCandidate != null && !IsGrabbing;
     public bool LastJumpUsedCoyote { get; private set; }
     public bool LastJumpUsedBuffer { get; private set; }
     public Vector3 Position => rb.position;
@@ -49,6 +54,11 @@ public class PlayerController : MonoBehaviour, IResettable
     private bool jumpPressedInAir;
     private float lastGroundedTime = float.NegativeInfinity;
     private bool isSwitching;
+    private PushableBlock grabbedBlock;
+    private PushableBlock grabCandidate;
+    private Vector3 grabDirection;
+    private bool grabHeld;
+    private readonly Collider[] grabHits = new Collider[8];
     // 승강 발판이 이번 물리 프레임에 넘긴 속도와, 지난 프레임에 더해 둔 속도
     private Vector3 platformVelocity;
     private Vector3 appliedPlatformVelocity;
@@ -56,7 +66,8 @@ public class PlayerController : MonoBehaviour, IResettable
     private void Awake()
     {
         if (config == null || rb == null || body == null || body2D == null || sensor == null || dimensionMode == null
-            || moveAction == null || jumpAction == null || interactAction == null || viewCamera == null || footShadow == null)
+            || moveAction == null || jumpAction == null || interactAction == null || grabAction == null
+            || viewCamera == null || footShadow == null)
             Debug.LogError("PlayerController: 인스펙터 참조가 비어 있습니다.", this);
 
         startPosition = rb.position;
@@ -71,6 +82,7 @@ public class PlayerController : MonoBehaviour, IResettable
         moveAction.action.Enable();
         jumpAction.action.Enable();
         interactAction.action.Enable();
+        grabAction.action.Enable();
         GameRoot.Instance.Register(this);
         GameRoot.Instance.OnStateChanged += HandleStateChanged;
         dimensionMode.OnSwitchStarted += HandleSwitchStarted;
@@ -92,10 +104,12 @@ public class PlayerController : MonoBehaviour, IResettable
         if (rb.isKinematic)
         {
             moveInput = Vector2.zero;
+            grabHeld = false;
             return;
         }
 
         moveInput = moveAction.action.ReadValue<Vector2>();
+        grabHeld = grabAction.action.IsPressed();
         if (jumpAction.action.WasPressedThisFrame())
         {
             jumpPressedTime = Time.time;
@@ -132,7 +146,9 @@ public class PlayerController : MonoBehaviour, IResettable
 
         if (!IsClimbing && CanStartClimb()) IsClimbing = true;
 
-        if (IsClimbing) Climb();
+        UpdateGrab();
+        if (IsGrabbing) GrabMove();
+        else if (IsClimbing) Climb();
         else Move();
 
         if (!IsClimbing && platformVelocity != Vector3.zero)
@@ -168,10 +184,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private void Move()
     {
         Vector3 velocity = rb.linearVelocity;
-        Vector3 direction = Mode == Dimension.Mode2D
-            ? new Vector3(moveInput.x, 0f, 0f)
-            : Quaternion.Euler(0f, viewCamera.eulerAngles.y, 0f)
-              * Vector3.ClampMagnitude(new Vector3(moveInput.x, 0f, moveInput.y), 1f);
+        Vector3 direction = MoveDirection();
 
         if (direction != Vector3.zero)
         {
@@ -187,9 +200,71 @@ public class PlayerController : MonoBehaviour, IResettable
         }
 
         TryJump(ref velocity);
+        ApplyGravity(ref velocity);
+        rb.linearVelocity = velocity;
+    }
 
+    private Vector3 MoveDirection() =>
+        Mode == Dimension.Mode2D
+            ? new Vector3(moveInput.x, 0f, 0f)
+            : Quaternion.Euler(0f, viewCamera.eulerAngles.y, 0f)
+              * Vector3.ClampMagnitude(new Vector3(moveInput.x, 0f, moveInput.y), 1f);
+
+    private void ApplyGravity(ref Vector3 velocity)
+    {
         float gravity = velocity.y > 0f ? config.RiseGravity : config.FallGravity;
         velocity.y -= gravity * Time.fixedDeltaTime;
+    }
+
+    // 3D에서 땅에 서 있으면 몸 둘레의 밀 수 있는 블록을 찾아 두고(HUD 안내), F를 누르고 있는 동안 잡는다.
+    // 밀기 판단과 이동은 블록이 한다.
+    private void UpdateGrab()
+    {
+        grabCandidate = Mode == Dimension.Mode3D && IsGrounded && !IsGrabbing ? FindGrabCandidate() : null;
+
+        if (Mode != Dimension.Mode3D || !IsGrounded || !grabHeld) ReleaseGrab();
+        else if (!IsGrabbing && grabCandidate != null)
+        {
+            grabbedBlock = grabCandidate;
+            grabDirection = grabCandidate.Grab(this);
+            grabCandidate = null;
+        }
+    }
+
+    private PushableBlock FindGrabCandidate()
+    {
+        Vector3 center = rb.position + body.center;
+        Vector3 half = Vector3.up * (body.height * 0.5f - body.radius);
+        int count = Physics.OverlapCapsuleNonAlloc(center + half, center - half, body.radius + config.GrabReach,
+            grabHits, groundMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            // 블록 위에 서 있을 때는 잡지 않는다.
+            if (grabHits[i] != GroundCollider && grabHits[i].TryGetComponent(out PushableBlock block)) return block;
+        }
+        return null;
+    }
+
+    private void ReleaseGrab()
+    {
+        if (!IsGrabbing) return;
+        grabbedBlock.Release(this);
+        grabbedBlock = null;
+    }
+
+    // 잡은 동안은 스스로 걷지 않고 점프도 하지 않는다. 입력이 잡은 면 쪽(블록 쪽)을 향하면 민다(밀기만, 당기기 없음).
+    // 면 정면 위치로 끌어당겨 대각선으로 밀어도 옆으로 미끄러져 떨어지지 않게 하고, 블록이 움직이는 동안에는 블록이 Carry로 이동량을 넘긴다.
+    private void GrabMove()
+    {
+        if (Vector3.Dot(MoveDirection(), grabDirection) > config.GrabPushMinDot) grabbedBlock.Push();
+
+        Vector3 velocity = rb.linearVelocity;
+        Vector3 toPoint = grabbedBlock.GrabPoint(body.radius + config.GrabGap) - rb.position;
+        Vector3 pull = Vector3.ClampMagnitude(new Vector3(toPoint.x, 0f, toPoint.z) * config.GrabAlignRate,
+            config.MoveSpeed);
+        velocity.x = pull.x;
+        velocity.z = pull.z;
+        ApplyGravity(ref velocity);
         rb.linearVelocity = velocity;
     }
 
@@ -331,6 +406,8 @@ public class PlayerController : MonoBehaviour, IResettable
 
         if (frozen)
         {
+            ReleaseGrab();
+            grabCandidate = null;
             rb.linearVelocity = Vector3.zero;
             // 고정된 동안은 승강 발판에 타지 않는다(발판이 고정된 몸을 뚫고 지나가지 않고 대기하게).
             GroundCollider = null;
@@ -357,6 +434,9 @@ public class PlayerController : MonoBehaviour, IResettable
         IsClimbing = false;
         IsGrounded = false;
         GroundCollider = null;
+        ReleaseGrab();
+        grabCandidate = null;
+        grabHeld = false;
         platformVelocity = Vector3.zero;
         appliedPlatformVelocity = Vector3.zero;
         Mode = Dimension.Mode2D;
