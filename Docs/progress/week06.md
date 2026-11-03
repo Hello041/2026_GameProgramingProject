@@ -81,6 +81,7 @@
 - **Decal override**: 씬 인스턴스의 Decal Projector가 기본값(1×1×1, URP 기본 머티리얼)으로 덮여 있었음 → Revert
 - **씬 참조 유실**: MCP로 연결한 `CameraController`·`DimensionMode`·`PlayerDebugDisplay`·`DebugKeys` 참조가 저장된 씬 파일에서 비어 있어 시작 시 NullReference 발생 → 다시 연결, 저장 후 파일에서 값 확인. 원인은 확인하지 못함(같은 방식으로 연결한 Player 프리팹·Ladder 참조는 정상 저장됨)
 - **발밑 그림자 위치**: 플레이어 중심에서 투영해 몸 아래쪽에도 그림자가 찍히던 것을 발끝(y -0.8)에서 투영하도록 변경
+- **발밑 그림자 겹침**: 투영 깊이 10 m라 겹친 아래 발판에도 찍히던 것을, `FootShadow.cs`가 매 프레임 World 레이캐스트로 첫 표면을 찾아 데칼 상자를 발끝~표면 아래 0.5 m로 줄이도록 변경(표면이 없으면 숨김)
 
 ### 1차 플레이 피드백 반영
 | 피드백 | 반영 |

@@ -332,6 +332,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6541995354502989023}
   - component: {fileID: 3777185239669073981}
+  - component: {fileID: 1980907482466715921}
   m_Layer: 0
   m_Name: FootShadow
   m_TagString: Untagged
@@ -382,3 +383,21 @@ MonoBehaviour:
   m_FadeFactor: 1
   version: 1
   m_DecalLayerMask: 1
+--- !u!114 &1980907482466715921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8934187389345818473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3b707d7417acd74d8af41c258f73d03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FootShadow
+  decal: {fileID: 3777185239669073981}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 512
+  maxDistance: 10
+  surfaceDepth: 0.5
