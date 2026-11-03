@@ -1,0 +1,126 @@
+using UnityEngine;
+
+// 대상 오브젝트(World 레이어 BoxCollider + isKinematic Rigidbody)에 붙인다. 씬에 놓인 위치가 A 위치다.
+// 승강 발판이 태운 플레이어에게 이동량을 넘기므로 PlayerController보다 먼저 FixedUpdate를 돈다.
+[DefaultExecutionOrder(-10)]
+public class TriggeredMover : MonoBehaviour, IResettable
+{
+    [SerializeField] private Rigidbody rb;
+    [SerializeField] private BoxCollider box;
+    [Tooltip("B 위치 (월드 좌표)")]
+    [SerializeField] private Vector3 positionB;
+    [Tooltip("A ↔ B 이동 시간 (초)")]
+    [SerializeField] private float moveDuration = 1f;
+    [Tooltip("승강 발판: 위에 서 있는 플레이어를 태우고 함께 움직인다")]
+    [SerializeField] private bool isLift;
+    [Tooltip("경로의 플레이어를 기다리지 않고 밀어낸다. 밀려날 곳이 막혀 있으면 그때만 대기한다")]
+    [SerializeField] private bool pushesPlayer;
+    [Tooltip("경로에 있으면 대기하는 대상. Player 레이어")]
+    [SerializeField] private LayerMask blockerMask;
+    // TODO(10주차 B단계): 밀 수 있는 블록도 대기 대상에 넣기
+    [Tooltip("대상 윗면 위로 '위에 있음'을 검사하는 높이 (m)")]
+    [SerializeField] private float topCheckHeight = 0.1f;
+
+    // 옆에 닿아 있기만 한 플레이어를 경로로 보지 않도록 검사 상자를 줄이는 두께
+    private const float Skin = 0.02f;
+
+    public bool IsBusy { get; private set; }
+
+    private readonly Collider[] hits = new Collider[8];
+    private Vector3 positionA;
+    private Vector3 boundsOffset;
+    private Vector3 halfSize;
+    private Vector3 from;
+    private Vector3 to;
+    private float elapsed;
+    private bool started;
+    private bool atB;
+    // 이번 물리 프레임에 함께 옮길 플레이어 (승강 발판에 탄 플레이어, 또는 밀어내는 플레이어)
+    private PlayerController carried;
+
+    private void Awake()
+    {
+        if (rb == null || box == null) Debug.LogError("TriggeredMover: 인스펙터 참조가 비어 있습니다.", this);
+        positionA = rb.position;
+        boundsOffset = box.bounds.center - rb.position;
+        halfSize = box.bounds.extents;
+    }
+
+    private void OnEnable() => GameRoot.Instance.Register(this);
+
+    private void OnDisable()
+    {
+        if (GameRoot.Instance != null) GameRoot.Instance.Unregister(this);
+    }
+
+    public void Toggle()
+    {
+        if (IsBusy) return;
+        atB = !atB;
+        from = rb.position;
+        to = atB ? positionB : positionA;
+        elapsed = 0f;
+        started = false;
+        IsBusy = true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!IsBusy) return;
+
+        // 출발 전에는 경로 전체가 비어야 하고, 이동 중에는 다음 위치만 본다. 막히면 그 자리에서 기다린다.
+        if (!started)
+        {
+            if (!pushesPlayer && IsBlocked(from, to)) return;
+            started = true;
+        }
+
+        float nextElapsed = Mathf.Min(elapsed + Time.fixedDeltaTime, moveDuration);
+        Vector3 next = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, nextElapsed / moveDuration));
+        if (IsBlocked(rb.position, next)) return;
+
+        elapsed = nextElapsed;
+        if (carried != null) carried.Carry(next - rb.position);
+        rb.MovePosition(next);
+        if (elapsed >= moveDuration) IsBusy = false;
+    }
+
+    // a ~ b 위치의 콜라이더를 덮는 상자 + 윗면 위 topCheckHeight.
+    // 승강 발판이 태운 플레이어, 밀어낼 수 있는 플레이어는 대기 대상에서 빼고 carried에 둔다.
+    private bool IsBlocked(Vector3 a, Vector3 b)
+    {
+        Vector3 min = Vector3.Min(a, b) + boundsOffset - halfSize + Vector3.one * Skin;
+        Vector3 max = Vector3.Max(a, b) + boundsOffset + halfSize - Vector3.one * Skin;
+        max.y += topCheckHeight + Skin;
+
+        carried = null;
+        int count = Physics.OverlapBoxNonAlloc((min + max) * 0.5f, (max - min) * 0.5f, hits, Quaternion.identity,
+            blockerMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Rigidbody body = hits[i].attachedRigidbody;
+            // 2D 몸은 콜라이더가 3개라 같은 플레이어가 여러 번 잡힌다.
+            if (carried != null && body == carried.Body) continue;
+            if (body != null && body.TryGetComponent(out PlayerController player)
+                && ((isLift && player.GroundCollider == box) || (pushesPlayer && player.CanBePushed(b - a, box))))
+            {
+                carried = player;
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public void OnReset(ResetScope scope)
+    {
+        if (scope == ResetScope.Respawn) return;
+        // TODO(11주차): 룸 소속 판정. 지금은 Room도 Full과 같게 처리한다.
+        IsBusy = false;
+        started = false;
+        atB = false;
+        carried = null;
+        rb.position = positionA;
+        transform.position = positionA;
+    }
+}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 모드 전환 때 OnTriggerEnter/Exit이 누락될 수 있어 트리거 이벤트 대신 매 물리 프레임 직접 조회한다.
@@ -9,6 +10,9 @@ public class PlayerInteractionSensor : MonoBehaviour
     [SerializeField] private LayerMask interactionMask;
 
     private readonly Collider[] hits = new Collider[8];
+    private readonly List<PuzzleSwitch> touchedSwitches = new();
+    private readonly List<PuzzleSwitch> insideSwitches = new();
+    private bool forgetSwitches = true;
 
     public Ladder Ladder { get; private set; }
     public DimensionAltar Altar { get; private set; }
@@ -19,7 +23,7 @@ public class PlayerInteractionSensor : MonoBehaviour
     }
 
     // PlayerController.FixedUpdate에서 Rigidbody 위치로 호출한다.
-    public void Scan(Vector3 position, Dimension mode)
+    public void Scan(Vector3 position, Dimension mode, bool grounded)
     {
         Vector3 center = position + body.center;
         int count;
@@ -39,6 +43,7 @@ public class PlayerInteractionSensor : MonoBehaviour
 
         Ladder = null;
         Altar = null;
+        touchedSwitches.Clear();
         for (int i = 0; i < count; i++)
         {
             if (hits[i].TryGetComponent(out Ladder ladder))
@@ -46,7 +51,32 @@ public class PlayerInteractionSensor : MonoBehaviour
                 if (mode == Dimension.Mode2D) Ladder = ladder;
             }
             else if (hits[i].TryGetComponent(out DimensionAltar altar)) Altar = altar;
+            else if (hits[i].TryGetComponent(out PuzzleSwitch puzzleSwitch)) touchedSwitches.Add(puzzleSwitch);
             else if (hits[i].TryGetComponent(out ExitPortal portal)) portal.Reach();
         }
+
+        UpdateSwitches(grounded);
+    }
+
+    // 몸이 바뀌거나 위치가 리셋되어 생긴 겹침은 누름이 아니다. 다음 조회에서 겹친 스위치를 "이미 안에 있음"으로 둔다.
+    public void ForgetSwitches() => forgetSwitches = true;
+
+    private void UpdateSwitches(bool grounded)
+    {
+        if (forgetSwitches)
+        {
+            forgetSwitches = false;
+            insideSwitches.Clear();
+            insideSwitches.AddRange(touchedSwitches);
+            return;
+        }
+
+        // 공중에서는 안에 있음을 갱신하지 않는다. 제자리 점프로 얇은 트리거를 벗어났다 내려와도 다시 누르지 않게.
+        if (!grounded) return;
+
+        foreach (PuzzleSwitch puzzleSwitch in touchedSwitches)
+            if (!insideSwitches.Contains(puzzleSwitch)) puzzleSwitch.Press();
+        insideSwitches.Clear();
+        insideSwitches.AddRange(touchedSwitches);
     }
 }

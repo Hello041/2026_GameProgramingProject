@@ -25,10 +25,13 @@ public class PlayerController : MonoBehaviour, IResettable
 
     public Dimension Mode { get; private set; } = Dimension.Mode2D;
     public bool IsGrounded { get; private set; }
+    // 접지 판정에 걸린 World 콜라이더. 승강 발판이 태운 플레이어를 알아보는 데 쓴다.
+    public Collider GroundCollider { get; private set; }
     public bool IsClimbing { get; private set; }
     public bool LastJumpUsedCoyote { get; private set; }
     public bool LastJumpUsedBuffer { get; private set; }
     public Vector3 Position => rb.position;
+    public Rigidbody Body => rb;
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
 
     // 제단 위에서 E를 누를 수 있는 상태. HUD 안내도 이 값을 쓴다.
@@ -46,6 +49,9 @@ public class PlayerController : MonoBehaviour, IResettable
     private bool jumpPressedInAir;
     private float lastGroundedTime = float.NegativeInfinity;
     private bool isSwitching;
+    // 승강 발판이 이번 물리 프레임에 넘긴 속도와, 지난 프레임에 더해 둔 속도
+    private Vector3 platformVelocity;
+    private Vector3 appliedPlatformVelocity;
 
     private void Awake()
     {
@@ -116,14 +122,47 @@ public class PlayerController : MonoBehaviour, IResettable
     {
         if (rb.isKinematic) return;
 
-        sensor.Scan(rb.position, Mode);
+        // 지난 프레임에 더한 발판 속도를 빼고, 플레이어 자신의 속도로 접지·이동을 계산한다.
+        rb.linearVelocity -= appliedPlatformVelocity;
+        appliedPlatformVelocity = Vector3.zero;
+
         IsGrounded = CheckGround();
         if (IsGrounded) lastGroundedTime = Time.time;
+        sensor.Scan(rb.position, Mode, IsGrounded);
 
         if (!IsClimbing && CanStartClimb()) IsClimbing = true;
 
         if (IsClimbing) Climb();
         else Move();
+
+        if (!IsClimbing && platformVelocity != Vector3.zero)
+        {
+            rb.linearVelocity += platformVelocity;
+            appliedPlatformVelocity = platformVelocity;
+        }
+        platformVelocity = Vector3.zero;
+    }
+
+    // 밀어내는 이동 오브젝트가 묻는다: 이만큼 옮겨도 World에 막히지 않는지. 2D에서는 Z로 밀리지 않는다.
+    public bool CanBePushed(Vector3 delta, Collider pusher)
+    {
+        if (rb.isKinematic) return false;
+        if (Mode == Dimension.Mode2D) delta.z = 0f;
+        float distance = delta.magnitude;
+        if (distance <= 0f) return false;
+
+        foreach (RaycastHit hit in rb.SweepTestAll(delta / distance, distance, QueryTriggerInteraction.Ignore))
+            if (hit.collider != pusher && (groundMask.value & (1 << hit.collider.gameObject.layer)) != 0)
+                return false;
+        return true;
+    }
+
+    // 승강 발판·밀어내는 이동 오브젝트가 자기 FixedUpdate(플레이어보다 먼저)에서 이번 프레임 이동량을 넘긴다.
+    // 위치를 직접 옮기지 않고 속도로 더해, 발판과 같은 물리 단계에서 함께 움직이게 한다(떨림·끼임 방지).
+    public void Carry(Vector3 delta)
+    {
+        if (Mode == Dimension.Mode2D) delta.z = 0f;
+        platformVelocity = delta / Time.fixedDeltaTime;
     }
 
     private void Move()
@@ -213,6 +252,7 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private bool CheckGround()
     {
+        GroundCollider = null;
         // 올라가는 중에는 발판 모서리를 스쳐도 접지로 보지 않는다(점프 직후 재점프 방지).
         if (rb.linearVelocity.y > 0.01f) return false;
 
@@ -221,16 +261,23 @@ public class PlayerController : MonoBehaviour, IResettable
         Vector3 origin = bottomSphere + Vector3.up * 0.05f;
         float distance = 0.05f + (body.radius - castRadius) + config.GroundCheckDistance;
 
+        RaycastHit hit;
+        bool found;
         if (Mode == Dimension.Mode2D)
         {
             // 2D 몸 아래쪽 누운 캡슐과 같은 모양으로 검사해, 다른 깊이의 발판 위에서도 접지로 본다.
             Vector3 along = Vector3.forward * (body2D.size.z * 0.5f - castRadius);
-            return Physics.CapsuleCast(origin - along, origin + along, castRadius, Vector3.down, out _,
+            found = Physics.CapsuleCast(origin - along, origin + along, castRadius, Vector3.down, out hit,
                 distance, groundMask, QueryTriggerInteraction.Ignore);
         }
+        else
+        {
+            found = Physics.SphereCast(origin, castRadius, Vector3.down, out hit, distance, groundMask,
+                QueryTriggerInteraction.Ignore);
+        }
 
-        return Physics.SphereCast(origin, castRadius, Vector3.down, out _, distance, groundMask,
-            QueryTriggerInteraction.Ignore);
+        if (found) GroundCollider = hit.collider;
+        return found;
     }
 
     // 2D 몸(누운 캡슐 2개 + 가운데 상자)보다 약간 작은 모양으로 World와의 겹침을 본다.
@@ -261,6 +308,7 @@ public class PlayerController : MonoBehaviour, IResettable
         UpdateFrozen();
 
         Mode = mode;
+        sensor.ForgetSwitches();
         rb.constraints = ConstraintsFor(mode);
         Vector3 position = rb.position;
         if (position.z != targetZ) rb.position = new Vector3(position.x, position.y, targetZ);
@@ -281,7 +329,14 @@ public class PlayerController : MonoBehaviour, IResettable
         bool frozen = GameRoot.Instance.State != GameState.Playing || isSwitching;
         if (frozen == rb.isKinematic) return;
 
-        if (frozen) rb.linearVelocity = Vector3.zero;
+        if (frozen)
+        {
+            rb.linearVelocity = Vector3.zero;
+            // 고정된 동안은 승강 발판에 타지 않는다(발판이 고정된 몸을 뚫고 지나가지 않고 대기하게).
+            GroundCollider = null;
+            platformVelocity = Vector3.zero;
+            appliedPlatformVelocity = Vector3.zero;
+        }
         rb.isKinematic = frozen;
     }
 
@@ -301,7 +356,11 @@ public class PlayerController : MonoBehaviour, IResettable
         isSwitching = false;
         IsClimbing = false;
         IsGrounded = false;
+        GroundCollider = null;
+        platformVelocity = Vector3.zero;
+        appliedPlatformVelocity = Vector3.zero;
         Mode = Dimension.Mode2D;
+        sensor.ForgetSwitches();
         jumpPressedTime = float.NegativeInfinity;
         lastGroundedTime = float.NegativeInfinity;
         moveInput = Vector2.zero;
