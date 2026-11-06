@@ -121,6 +121,12 @@ public class PlayerController : MonoBehaviour, IResettable
             jumpPressedTime = Time.time;
             jumpPressedInAir = !IsGrounded;
         }
+        // 누르고 있으면 착지할 때마다 다시 뛴다. 사다리에서는 눌렀을 때만 뛰어내린다.
+        else if (jumpAction.action.IsPressed() && IsGrounded && !IsClimbing)
+        {
+            jumpPressedTime = Time.time;
+            jumpPressedInAir = false;
+        }
 
         if (interactAction.action.WasPressedThisFrame() && CanUseAltar)
             RequestSwitch(sensor.Altar.CenterZ);
