@@ -63,7 +63,7 @@ public class GameRoot : MonoBehaviour
     }
 
     // R 길게 누르기를 받는 상태. 게이지 표시도 이 값을 쓴다.
-    public bool CanRoomReset => State == GameState.Playing && !dimensionMode.IsSwitching;
+    public bool CanRoomReset => State == GameState.Playing && !dimensionMode.IsTransitioning;
 
     private void OnDestroy()
     {
@@ -128,7 +128,7 @@ public class GameRoot : MonoBehaviour
     private void RespawnToCheckpoint(bool resetRoomObjects)
     {
         ResetScope scope = resetRoomObjects ? ResetScope.Room : ResetScope.Respawn;
-        if (dimensionMode.Current == Dimension.Mode3D && !dimensionMode.IsSwitching)
+        if (dimensionMode.Current == Dimension.Mode3D && !dimensionMode.IsTransitioning)
             resetRoutine = StartCoroutine(ResetUnderCover(scope));
         else
             ResetAll(scope);

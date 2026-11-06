@@ -42,7 +42,7 @@ public class PlayerController : MonoBehaviour, IResettable
     // 제단 위에서 E를 누를 수 있는 상태. HUD 안내도 이 값을 쓴다.
     public bool CanUseAltar =>
         sensor.Altar != null && IsGrounded && !IsClimbing
-        && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsSwitching;
+        && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsTransitioning;
 
     public event Action Jumped;
     // 3D→2D 전환이 겹침 검사에 막혔을 때
@@ -53,7 +53,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private float jumpPressedTime = float.NegativeInfinity;
     private bool jumpPressedInAir;
     private float lastGroundedTime = float.NegativeInfinity;
-    private bool isSwitching;
+    private bool isTransitioning;
     private PushableBlock grabbedBlock;
     private PushableBlock grabCandidate;
     private Vector3 grabDirection;
@@ -86,7 +86,7 @@ public class PlayerController : MonoBehaviour, IResettable
         GameRoot.Instance.Register(this);
         GameRoot.Instance.OnStateChanged += HandleStateChanged;
         dimensionMode.OnSwitchStarted += HandleSwitchStarted;
-        dimensionMode.OnSwitchEnded += HandleSwitchEnded;
+        dimensionMode.OnTransitionEnded += HandleTransitionEnded;
         dimensionMode.OnResetCoverStarted += HandleResetTransition;
         dimensionMode.OnResetReleaseStarted += HandleResetTransition;
         UpdateFrozen();
@@ -95,7 +95,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private void OnDisable()
     {
         dimensionMode.OnSwitchStarted -= HandleSwitchStarted;
-        dimensionMode.OnSwitchEnded -= HandleSwitchEnded;
+        dimensionMode.OnTransitionEnded -= HandleTransitionEnded;
         dimensionMode.OnResetCoverStarted -= HandleResetTransition;
         dimensionMode.OnResetReleaseStarted -= HandleResetTransition;
         if (GameRoot.Instance == null) return;
@@ -135,7 +135,7 @@ public class PlayerController : MonoBehaviour, IResettable
     // 제단 E와 디버그 Tab이 함께 쓴다. 3D→2D는 겹침 검사를 통과해야 전환한다.
     public void RequestSwitch(float targetZ)
     {
-        if (dimensionMode.IsSwitching) return;
+        if (dimensionMode.IsTransitioning) return;
         if (Mode == Dimension.Mode3D && !CanSwitchTo2D(targetZ))
         {
             SwitchBlocked?.Invoke();
@@ -305,7 +305,7 @@ public class PlayerController : MonoBehaviour, IResettable
         Ladder ladder = sensor.Ladder;
         if (Mode != Dimension.Mode2D || ladder == null) return false;
 
-        // 위 발판에서 S로 사다리에 붙는 동작은 없다. 아래로는 공중에서만 붙는다.
+        // 위 발판에서 ↓로 사다리에 붙는 동작은 없다. 아래로는 공중에서만 붙는다.
         return (moveInput.y > 0f && rb.position.y < ladder.TopY)
             || (moveInput.y < 0f && !IsGrounded);
     }
@@ -337,7 +337,7 @@ public class PlayerController : MonoBehaviour, IResettable
             return;
         }
 
-        // 꼭대기에서는 멈추고, A/D로 옆 발판에 걸어 나간다. 사다리 트리거를 벗어나면 위에서 오르기가 끝난다.
+        // 꼭대기에서는 멈추고, ←/→로 옆 발판에 걸어 나간다. 사다리 트리거를 벗어나면 위에서 오르기가 끝난다.
         float vy = moveInput.y * config.ClimbSpeed;
         vy = Mathf.Min(vy, (ladder.TopY - rb.position.y) / Time.fixedDeltaTime);
         rb.linearVelocity = new Vector3(moveInput.x * config.ClimbSpeed, vy, 0f);
@@ -396,7 +396,7 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void HandleSwitchStarted(Dimension mode, float targetZ)
     {
-        isSwitching = true;
+        isTransitioning = true;
         IsClimbing = false;
         UpdateFrozen();
 
@@ -412,13 +412,13 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void HandleResetTransition()
     {
-        isSwitching = true;
+        isTransitioning = true;
         UpdateFrozen();
     }
 
-    private void HandleSwitchEnded(Dimension mode)
+    private void HandleTransitionEnded(Dimension mode)
     {
-        isSwitching = false;
+        isTransitioning = false;
         UpdateFrozen();
     }
 
@@ -427,7 +427,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private void UpdateFrozen()
     {
         GameState state = GameRoot.Instance.State;
-        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isSwitching;
+        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isTransitioning;
         if (frozen == rb.isKinematic) return;
 
         if (frozen)
@@ -456,7 +456,7 @@ public class PlayerController : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        isSwitching = false;
+        isTransitioning = false;
         IsClimbing = false;
         IsGrounded = false;
         GroundCollider = null;

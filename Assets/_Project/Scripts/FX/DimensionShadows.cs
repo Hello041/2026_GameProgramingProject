@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 // 2D에서는 조명 그림자와 SSAO를 끄고 3D에서는 켠다. 투영이 바뀌는 시점(격자에 덮인 동안)에 바꾼다.
-// TODO(11주차): 평면 셰이딩(조명 밝기 차이 없애기)은 조명 전환 방식 결정 때
+// TODO(12주차): 평면 셰이딩(조명 밝기 차이 없애기)은 조명 전환 방식 결정 때
 public class DimensionShadows : MonoBehaviour, IResettable
 {
     [SerializeField] private DimensionMode dimensionMode;
