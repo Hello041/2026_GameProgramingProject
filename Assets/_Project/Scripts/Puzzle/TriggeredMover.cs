@@ -28,6 +28,7 @@ public class TriggeredMover : MonoBehaviour, IResettable
     public bool IsBusy { get; private set; }
 
     private readonly Collider[] hits = new Collider[16];
+    private Room room;
     private Vector3 positionA;
     private Vector3 boundsOffset;
     private Vector3 halfSize;
@@ -45,6 +46,8 @@ public class TriggeredMover : MonoBehaviour, IResettable
         positionA = rb.position;
         boundsOffset = box.bounds.center - rb.position;
         halfSize = box.bounds.extents;
+        room = GetComponentInParent<Room>();
+        if (room == null) Debug.LogWarning("TriggeredMover: Room 부모가 없어 룸 다시 시작에서 빠집니다.", this);
     }
 
     private void OnEnable() => GameRoot.Instance.Register(this);
@@ -126,8 +129,7 @@ public class TriggeredMover : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        if (scope == ResetScope.Respawn) return;
-        // TODO(11주차): 룸 소속 판정. 지금은 Room도 Full과 같게 처리한다.
+        if (!GameRoot.Instance.ShouldResetPuzzle(room, scope)) return;
         IsBusy = false;
         started = false;
         atB = false;

@@ -40,11 +40,15 @@ public class DimensionFX : MonoBehaviour, IResettable
     {
         GameRoot.Instance.Register(this);
         dimensionMode.OnSwitchStarted += HandleSwitchStarted;
+        dimensionMode.OnResetCoverStarted += HandleResetCover;
+        dimensionMode.OnResetReleaseStarted += HandleResetRelease;
     }
 
     private void OnDisable()
     {
         dimensionMode.OnSwitchStarted -= HandleSwitchStarted;
+        dimensionMode.OnResetCoverStarted -= HandleResetCover;
+        dimensionMode.OnResetReleaseStarted -= HandleResetRelease;
         if (GameRoot.Instance != null) GameRoot.Instance.Unregister(this);
         // 전역 값은 플레이 모드가 끝나도 남으므로, 에디터 화면이 픽셀화된 채 남지 않게 끈다.
         ApplyStyle(1f);
@@ -54,23 +58,38 @@ public class DimensionFX : MonoBehaviour, IResettable
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
         float to = (mode == Dimension.Mode2D ? preset2D : preset3D).PixelSize;
-        fxRoutine = StartCoroutine(Play(currentPixelSize, to));
+        fxRoutine = StartCoroutine(Play(currentPixelSize, to, 0f));
     }
 
-    private IEnumerator Play(float from, float to)
+    // 채우기가 끝나는 순간 GameRoot의 리셋(OnReset)이 이 코루틴을 멈춘다.
+    private void HandleResetCover()
+    {
+        if (fxRoutine != null) StopCoroutine(fxRoutine);
+        fxRoutine = StartCoroutine(Play(currentPixelSize, preset2D.PixelSize, 0f));
+    }
+
+    // 리셋 직후 같은 프레임에 불려, 화면이 다 덮인 시점부터 이어서 재생한다.
+    private void HandleResetRelease()
+    {
+        if (fxRoutine != null) StopCoroutine(fxRoutine);
+        fxRoutine = StartCoroutine(Play(preset2D.PixelSize, preset2D.PixelSize, transition.BlendStart));
+    }
+
+    private IEnumerator Play(float from, float to, float startTime)
     {
         float grid = transition.GridPixelSize;
         float alpha = transition.GridLineAlpha;
         float fillEnd = transition.BlendStart;
         float releaseStart = transition.BlendEnd;
-        float time = 0f;
+        float time = startTime;
 
         // CameraController.Transition과 같은 순서로 시간을 더해 투영 전환 시점과 맞춘다.
         while (time < transition.Duration)
         {
             time += Time.deltaTime;
-            float maxRadius = new Vector2(cam.pixelWidth, cam.pixelHeight).magnitude;
-            Shader.SetGlobalVector(WaveCenterId, cam.WorldToViewportPoint(waveTarget.position));
+            Vector3 center = cam.WorldToViewportPoint(waveTarget.position);
+            float maxRadius = FarthestCornerDistance(center) + Mathf.Max(grid, from, to);
+            Shader.SetGlobalVector(WaveCenterId, center);
 
             if (time < releaseStart)
             {
@@ -89,6 +108,14 @@ public class DimensionFX : MonoBehaviour, IResettable
 
         ApplyStyle(to);
         fxRoutine = null;
+    }
+
+    // 파동이 화면을 다 덮는 순간과 채우기 끝을 맞추기 위한 값. 셰이더가 셀 중심으로 판정하므로 호출부에서 셀 한 칸을 더한다.
+    private float FarthestCornerDistance(Vector2 viewportCenter)
+    {
+        float x = Mathf.Max(viewportCenter.x, 1f - viewportCenter.x) * cam.pixelWidth;
+        float y = Mathf.Max(viewportCenter.y, 1f - viewportCenter.y) * cam.pixelHeight;
+        return new Vector2(x, y).magnitude;
     }
 
     private static void SetLayers(float innerSize, float innerAlpha, float outerSize, float outerAlpha)

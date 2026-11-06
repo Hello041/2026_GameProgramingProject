@@ -57,11 +57,13 @@ public class PlayerDebugDisplay : MonoBehaviour
         style ??= new GUIStyle(GUI.skin.label) { fontSize = 18 };
 
         Vector3 v = player.Velocity;
+        RunStats stats = GameRoot.Instance.Stats;
         GUI.Label(new Rect(10f, 10f, 600f, 200f),
             $"모드 {player.Mode}   접지 {player.IsGrounded}   사다리 {player.IsClimbing}\n" +
             $"속도 ({v.x:0.00}, {v.y:0.00}, {v.z:0.00})\n" +
             $"마지막 점프  높이 {lastHeight:0.00} m   수평 {lastDistance:0.00} m\n" +
-            $"코요테 {player.LastJumpUsedCoyote}   입력 버퍼 {player.LastJumpUsedBuffer}", style);
+            $"코요테 {player.LastJumpUsedCoyote}   입력 버퍼 {player.LastJumpUsedBuffer}\n" +
+            $"현재 룸 {stats.CurrentRoom.name}   낙하 높이 {stats.FallHeight:0.0}   낙하 {stats.FallCount}", style);
     }
 #endif
 }

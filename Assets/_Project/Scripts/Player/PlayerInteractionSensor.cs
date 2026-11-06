@@ -53,6 +53,7 @@ public class PlayerInteractionSensor : MonoBehaviour
             else if (hits[i].TryGetComponent(out DimensionAltar altar)) Altar = altar;
             else if (hits[i].TryGetComponent(out PuzzleSwitch puzzleSwitch)) touchedSwitches.Add(puzzleSwitch);
             else if (hits[i].TryGetComponent(out ExitPortal portal)) portal.Reach();
+            else if (hits[i].TryGetComponent(out Checkpoint checkpoint)) checkpoint.Pass();
         }
 
         UpdateSwitches(grounded);

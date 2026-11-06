@@ -37,6 +37,7 @@ public class PushableBlock : MonoBehaviour, IResettable
     private const float Skin = 0.02f;
 
     private readonly Collider[] hits = new Collider[8];
+    private Room room;
     private Vector3 startPosition;
     private Vector3 boundsOffset;
     private Vector3 halfSize;
@@ -60,6 +61,8 @@ public class PushableBlock : MonoBehaviour, IResettable
         startPosition = rb.position;
         boundsOffset = box.bounds.center - rb.position;
         halfSize = box.bounds.extents;
+        room = GetComponentInParent<Room>();
+        if (room == null) Debug.LogWarning("PushableBlock: Room 부모가 없어 룸 다시 시작에서 빠집니다.", this);
     }
 
     private void OnEnable() => GameRoot.Instance.Register(this);
@@ -137,8 +140,7 @@ public class PushableBlock : MonoBehaviour, IResettable
     {
         bool alongX = direction.x != 0f;
         Vector3 target = rb.position + direction * (alongX ? stepX : stepZ);
-        if (!IsEmpty(target) || !HasFloor(target)) return false;
-        // TODO(11주차): 체크포인트 안전 구역이면 밀지 않음
+        if (!IsEmpty(target) || !HasFloor(target) || InCheckpointSafeZone(target)) return false;
 
         moveFrom = rb.position;
         moveTo = target;
@@ -147,6 +149,10 @@ public class PushableBlock : MonoBehaviour, IResettable
         isMoving = true;
         return true;
     }
+
+    private bool InCheckpointSafeZone(Vector3 position) =>
+        GameRoot.Instance.Stats.IsInCheckpointSafeZone(
+            new Bounds(position + boundsOffset, (halfSize - Vector3.one * Skin) * 2f));
 
     private bool IsEmpty(Vector3 position)
     {
@@ -174,8 +180,7 @@ public class PushableBlock : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        if (scope == ResetScope.Respawn) return;
-        // TODO(11주차): 룸 소속 판정. 지금은 Room도 Full과 같게 처리한다.
+        if (!GameRoot.Instance.ShouldResetPuzzle(room, scope)) return;
         isMoving = false;
         grabber = null;
         pushTime = 0f;

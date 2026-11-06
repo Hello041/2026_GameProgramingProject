@@ -18,6 +18,11 @@ public class DimensionMode : MonoBehaviour, IResettable
     // 새 모드, 플레이어를 옮길 Z
     public event Action<Dimension, float> OnSwitchStarted;
     public event Action<Dimension> OnSwitchEnded;
+    // 3D에서의 낙하·룸 다시 시작 연출. 전환 횟수에 들어가지 않도록 전환 이벤트와 나눈다.
+    public event Action OnResetCoverStarted;
+    public event Action OnResetReleaseStarted;
+
+    public float ResetCoverTime => transition.BlendStart;
 
     private Coroutine switchRoutine;
 
@@ -47,6 +52,28 @@ public class DimensionMode : MonoBehaviour, IResettable
 
         yield return new WaitForSeconds(transition.Duration);
 
+        IsSwitching = false;
+        switchRoutine = null;
+        OnSwitchEnded?.Invoke(Current);
+    }
+
+    public void StartResetCover()
+    {
+        IsSwitching = true;
+        OnResetCoverStarted?.Invoke();
+    }
+
+    // 리셋 직후(모드는 이미 2D) 부른다. 화면을 덮은 뒤의 나머지 시간만큼 입력을 막는다.
+    public void StartResetRelease()
+    {
+        IsSwitching = true;
+        OnResetReleaseStarted?.Invoke();
+        switchRoutine = StartCoroutine(EndResetRelease());
+    }
+
+    private IEnumerator EndResetRelease()
+    {
+        yield return new WaitForSeconds(transition.Duration - transition.BlendStart);
         IsSwitching = false;
         switchRoutine = null;
         OnSwitchEnded?.Invoke(Current);

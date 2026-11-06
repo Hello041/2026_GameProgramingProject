@@ -87,6 +87,8 @@ public class PlayerController : MonoBehaviour, IResettable
         GameRoot.Instance.OnStateChanged += HandleStateChanged;
         dimensionMode.OnSwitchStarted += HandleSwitchStarted;
         dimensionMode.OnSwitchEnded += HandleSwitchEnded;
+        dimensionMode.OnResetCoverStarted += HandleResetTransition;
+        dimensionMode.OnResetReleaseStarted += HandleResetTransition;
         UpdateFrozen();
     }
 
@@ -94,6 +96,8 @@ public class PlayerController : MonoBehaviour, IResettable
     {
         dimensionMode.OnSwitchStarted -= HandleSwitchStarted;
         dimensionMode.OnSwitchEnded -= HandleSwitchEnded;
+        dimensionMode.OnResetCoverStarted -= HandleResetTransition;
+        dimensionMode.OnResetReleaseStarted -= HandleResetTransition;
         if (GameRoot.Instance == null) return;
         GameRoot.Instance.Unregister(this);
         GameRoot.Instance.OnStateChanged -= HandleStateChanged;
@@ -135,6 +139,12 @@ public class PlayerController : MonoBehaviour, IResettable
     private void FixedUpdate()
     {
         if (rb.isKinematic) return;
+
+        if (rb.position.y < GameRoot.Instance.Stats.FallHeight)
+        {
+            GameRoot.Instance.HandleFall();
+            return;
+        }
 
         // 지난 프레임에 더한 발판 속도를 빼고, 플레이어 자신의 속도로 접지·이동을 계산한다.
         rb.linearVelocity -= appliedPlatformVelocity;
@@ -392,6 +402,12 @@ public class PlayerController : MonoBehaviour, IResettable
         footShadow.SetActive(mode == Dimension.Mode3D);
     }
 
+    private void HandleResetTransition()
+    {
+        isSwitching = true;
+        UpdateFrozen();
+    }
+
     private void HandleSwitchEnded(Dimension mode)
     {
         isSwitching = false;
@@ -449,8 +465,11 @@ public class PlayerController : MonoBehaviour, IResettable
         rb.isKinematic = true;
         rb.constraints = ConstraintsFor(Dimension.Mode2D);
         // 카메라가 같은 프레임에 transform 위치를 읽으므로 transform도 함께 옮긴다.
-        rb.position = startPosition;
-        transform.position = startPosition;
+        Vector3 position = scope == ResetScope.Full
+            ? startPosition
+            : GameRoot.Instance.Stats.CurrentRoom.Checkpoint.transform.position;
+        rb.position = position;
+        transform.position = position;
         SetBody(Dimension.Mode2D);
         footShadow.SetActive(false);
         UpdateFrozen();

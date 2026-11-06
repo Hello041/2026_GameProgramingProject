@@ -12,12 +12,15 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
     [Tooltip("B 상태(눌림) 머티리얼. A보다 밝게")]
     [SerializeField] private Material materialB;
 
+    private Room room;
     private bool isB;
 
     private void Awake()
     {
         if (movers == null || movers.Length == 0 || visual == null || materialA == null || materialB == null)
             Debug.LogError("PuzzleSwitch: 인스펙터 참조가 비어 있습니다.", this);
+        room = GetComponentInParent<Room>();
+        if (room == null) Debug.LogWarning("PuzzleSwitch: Room 부모가 없어 룸 다시 시작에서 빠집니다.", this);
         ShowState();
     }
 
@@ -43,8 +46,7 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        if (scope == ResetScope.Respawn) return;
-        // TODO(11주차): 룸 소속 판정. 지금은 Room도 Full과 같게 처리한다.
+        if (!GameRoot.Instance.ShouldResetPuzzle(room, scope)) return;
         isB = false;
         ShowState();
     }

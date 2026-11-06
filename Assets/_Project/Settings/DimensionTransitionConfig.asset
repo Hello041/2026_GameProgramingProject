@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aeb5a014695d10f4eb5f1322783bb320, type: 3}
   m_Name: DimensionTransitionConfig
   m_EditorClassIdentifier: Assembly-CSharp::DimensionTransitionConfig
-  duration: 0.7
-  blendStart: 0.15
-  projectionSwitch: 0.35
-  blendEnd: 0.55
+  duration: 1
+  blendStart: 0.3
+  projectionSwitch: 0.5
+  blendEnd: 0.7
   gridPixelSize: 30
-  gridLineAlpha: 0.125
+  gridLineAlpha: 0.35

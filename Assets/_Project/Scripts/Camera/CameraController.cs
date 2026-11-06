@@ -73,7 +73,7 @@ public class CameraController : MonoBehaviour, IResettable
         transitionRoutine = StartCoroutine(Transition(mode == Dimension.Mode2D ? preset2D : preset3D));
     }
 
-    // 0~0.15초, 0.55~0.7초는 도트 격자 채우기·풀어내기 구간이라 카메라가 정지해 있다.
+    // blendStart 전과 blendEnd 후는 도트 격자 채우기·풀어내기 구간이라 카메라가 정지해 있다.
     private IEnumerator Transition(CameraPreset to)
     {
         Vector3 fromPosition = transform.position;
