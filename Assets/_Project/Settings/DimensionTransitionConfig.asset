@@ -16,3 +16,5 @@ MonoBehaviour:
   blendStart: 0.15
   projectionSwitch: 0.35
   blendEnd: 0.55
+  gridPixelSize: 30
+  gridLineAlpha: 0.125
