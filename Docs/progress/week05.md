@@ -27,7 +27,7 @@
 - 패널 3개
   - `ReadyPanel`: TitleText, ControlsText, StartButton "게임 시작"
   - `HudPanel`: TimeText
-  - `ResultPanel`: ClearTimeText, SwitchCountText, FallCountText, RestartButton "다시하기", TitleButton "처음으로"
+  - `ResultPanel`: ClearTimeText, SwitchCountText, FallCountText, RestartButton "다시하기", TitleButton "메인으로"
 - `RunStatsText` 4개 연결 (TimeText `{0}`, ClearTimeText `클리어 시간  {0}`, SwitchCountText `전환 횟수 {0}`, FallCountText `낙하 횟수 {0}`)
 - Canvas에 `StatePanelSwitcher`, 패널 3개 연결
 - 버튼 OnClick → GameRoot 오브젝트: Start=`StartGame()`, Restart=`RestartGame()`, Title=`ReturnToTitle()`

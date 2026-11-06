@@ -105,6 +105,8 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void Update()
     {
+        if (GameRoot.Instance.State == GameState.Paused) return;
+
         if (rb.isKinematic)
         {
             moveInput = Vector2.zero;
@@ -415,9 +417,11 @@ public class PlayerController : MonoBehaviour, IResettable
     }
 
     // 입력만 막으면 결과 화면 중에도 중력으로 떨어지므로 Playing이 아니거나 전환 중이면 물리를 멈춘다.
+    // 일시정지는 timeScale로 멈추므로 제외한다. 얼리면 속도를 잃어 재개할 때 점프가 끊긴다.
     private void UpdateFrozen()
     {
-        bool frozen = GameRoot.Instance.State != GameState.Playing || isSwitching;
+        GameState state = GameRoot.Instance.State;
+        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isSwitching;
         if (frozen == rb.isKinematic) return;
 
         if (frozen)

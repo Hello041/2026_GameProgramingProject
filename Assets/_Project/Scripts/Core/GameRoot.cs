@@ -8,8 +8,8 @@ public enum GameState
 {
     Ready,
     Playing,
-    Result
-    // TODO(11주차): Paused
+    Result,
+    Paused
 }
 
 // 다른 오브젝트가 OnEnable에서 등록하기 전에 Instance가 준비되어 있어야 한다.
@@ -22,6 +22,8 @@ public class GameRoot : MonoBehaviour
     [SerializeField] private DimensionMode dimensionMode;
     [Tooltip("룸 다시 시작 (R, Hold 0.5초)")]
     [SerializeField] private InputActionReference roomResetAction;
+    [Tooltip("일시정지 (ESC)")]
+    [SerializeField] private InputActionReference pauseAction;
 
     public RunStats Stats => runStats;
     public GameState State { get; private set; } = GameState.Ready;
@@ -39,15 +41,25 @@ public class GameRoot : MonoBehaviour
             return;
         }
         Instance = this;
-        if (runStats == null || dimensionMode == null || roomResetAction == null)
+        if (runStats == null || dimensionMode == null || roomResetAction == null || pauseAction == null)
             Debug.LogError("GameRoot: 인스펙터 참조가 비어 있습니다.", this);
     }
 
-    private void OnEnable() => roomResetAction.action.Enable();
+    private void OnEnable()
+    {
+        roomResetAction.action.Enable();
+        pauseAction.action.Enable();
+    }
 
     private void Update()
     {
         if (roomResetAction.action.WasPerformedThisFrame() && CanRoomReset) RespawnToCheckpoint(true);
+
+        if (pauseAction.action.WasPressedThisFrame())
+        {
+            if (State == GameState.Playing) SetState(GameState.Paused);
+            else ResumeGame();
+        }
     }
 
     // R 길게 누르기를 받는 상태. 게이지 표시도 이 값을 쓴다.
@@ -84,6 +96,20 @@ public class GameRoot : MonoBehaviour
     {
         ResetAll(ResetScope.Full);
         SetState(GameState.Playing);
+    }
+
+    // 일시정지 메뉴 [계속하기]
+    public void ResumeGame()
+    {
+        if (State == GameState.Paused) SetState(GameState.Playing);
+    }
+
+    // 일시정지 메뉴 [룸 다시 시작]. 길게 누르기 없이 바로 실행하고, 전환 연출 중이면 연출을 끊는다.
+    public void RestartRoom()
+    {
+        if (State != GameState.Paused) return;
+        SetState(GameState.Playing);
+        RespawnToCheckpoint(true);
     }
 
     public void ReturnToTitle()
@@ -136,6 +162,7 @@ public class GameRoot : MonoBehaviour
     private void SetState(GameState state)
     {
         State = state;
+        Time.timeScale = state == GameState.Paused ? 0f : 1f;
         OnStateChanged?.Invoke(state);
     }
 }
