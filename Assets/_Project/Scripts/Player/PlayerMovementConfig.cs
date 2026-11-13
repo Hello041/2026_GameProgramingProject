@@ -25,6 +25,12 @@ public class PlayerMovementConfig : ScriptableObject
     [Header("사다리")]
     [SerializeField] private float climbSpeed = 3f;
 
+    [Header("바라보는 방향 (겉모습만)")]
+    [Tooltip("3D에서 이동 방향으로 도는 속도 (도/초)")]
+    [SerializeField] private float facingTurnSpeed = 720f;
+    [Tooltip("3D→2D: 바라보는 방향의 X 성분이 이보다 작으면(거의 정면) 전환 전 2D 방향을 쓴다")]
+    [SerializeField] private float facingSideThreshold = 0.2f;
+
     [Header("블록 밀기 (3D, F로 잡고 블록 쪽으로 입력하면 민다)")]
     [Tooltip("잡은 채 이 시간 동안 계속 밀면 블록이 한 칸 움직인다 (초). 0.15 ~ 0.3에서 조정")]
     [SerializeField] private float pushDelay = 0.2f;
@@ -44,6 +50,8 @@ public class PlayerMovementConfig : ScriptableObject
     public float GroundCheckDistance => groundCheckDistance;
     public float OverlapCheckInset => overlapCheckInset;
     public float ClimbSpeed => climbSpeed;
+    public float FacingTurnSpeed => facingTurnSpeed;
+    public float FacingSideThreshold => facingSideThreshold;
     public float PushDelay => pushDelay;
     public float GrabReach => grabReach;
     public float GrabGap => grabGap;

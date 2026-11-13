@@ -25,6 +25,7 @@ public class CameraPreset : ScriptableObject
     [SerializeField] private float verticalDeadZone;
 
     public bool Orthographic => orthographic;
+    public float OrthographicSize => orthographicSize;
     public float PixelSize => pixelSize;
     public float FollowSmoothTime => followSmoothTime;
     public float VerticalDeadZone => verticalDeadZone;

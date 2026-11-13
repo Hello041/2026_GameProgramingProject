@@ -23,6 +23,8 @@ public class DimensionMode : MonoBehaviour, IResettable
     public event Action OnResetReleaseStarted;
 
     public float ResetCoverTime => transition.BlendStart;
+    // 덮기·풀기 파동 방향. 0 = 플레이어 중심(리셋), ±1 = 화면 ±X 끝부터 쓸기(룸 이동)
+    public float CoverDirection { get; private set; }
 
     private Coroutine transitionRoutine;
 
@@ -57,16 +59,18 @@ public class DimensionMode : MonoBehaviour, IResettable
         OnTransitionEnded?.Invoke(Current);
     }
 
-    public void StartResetCover()
+    public void StartResetCover(float direction = 0f)
     {
         IsTransitioning = true;
+        CoverDirection = direction;
         OnResetCoverStarted?.Invoke();
     }
 
     // 리셋 직후(모드는 이미 2D) 부른다. 화면을 덮은 뒤의 나머지 시간만큼 입력을 막는다.
-    public void StartResetRelease()
+    public void StartResetRelease(float direction = 0f)
     {
         IsTransitioning = true;
+        CoverDirection = direction;
         OnResetReleaseStarted?.Invoke();
         transitionRoutine = StartCoroutine(EndResetRelease());
     }

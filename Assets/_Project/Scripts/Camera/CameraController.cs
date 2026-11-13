@@ -46,17 +46,35 @@ public class CameraController : MonoBehaviour, IResettable
             snapPending = false;
             followPoint = target.position;
             followVelocity = Vector3.zero;
-            transform.SetPositionAndRotation(current.PositionFor(followPoint), current.Rotation);
             current.ApplyLens(cam);
+            transform.SetPositionAndRotation(TargetPosition(current), current.Rotation);
             return;
         }
 
         if (transitionRoutine != null) return;
 
         UpdateFollowPoint(current);
-        transform.position = Vector3.SmoothDamp(transform.position, current.PositionFor(followPoint),
+        transform.position = Vector3.SmoothDamp(transform.position, TargetPosition(current),
             ref followVelocity, current.FollowSmoothTime);
     }
+
+    // 2D는 화면이 현재 룸 경계 밖을 비추지 않게 제한한다. 경계가 화면보다 작은 축은 경계 중앙에 고정. 3D는 제한 없음.
+    private Vector3 TargetPosition(CameraPreset preset)
+    {
+        Vector3 position = preset.PositionFor(followPoint);
+        Room room = GameRoot.Instance.Stats.CurrentRoom;
+        if (preset != preset2D || !room.HasCameraBounds) return position;
+
+        Bounds bounds = room.CameraBounds;
+        float halfHeight = preset.OrthographicSize;
+        float halfWidth = halfHeight * cam.aspect;
+        position.x = ClampAxis(position.x, bounds.min.x, bounds.max.x, halfWidth);
+        position.y = ClampAxis(position.y, bounds.min.y, bounds.max.y, halfHeight);
+        return position;
+    }
+
+    private static float ClampAxis(float value, float min, float max, float halfView) =>
+        max - min <= halfView * 2f ? (min + max) * 0.5f : Mathf.Clamp(value, min + halfView, max - halfView);
 
     private void UpdateFollowPoint(CameraPreset preset)
     {
@@ -94,7 +112,7 @@ public class CameraController : MonoBehaviour, IResettable
 
             float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(transition.BlendStart, transition.BlendEnd, time));
             transform.SetPositionAndRotation(
-                Vector3.Lerp(fromPosition, to.PositionFor(followPoint), k),
+                Vector3.Lerp(fromPosition, TargetPosition(to), k),
                 Quaternion.Slerp(fromRotation, to.Rotation, k));
             yield return null;
         }

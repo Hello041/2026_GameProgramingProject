@@ -10,8 +10,8 @@ public class RunStats : MonoBehaviour, IResettable
     public int DimensionSwitchCount { get; private set; }
     public int FallCount { get; private set; }
     public Room CurrentRoom { get; private set; }
-    // 현재 룸과 순서가 그보다 앞인 룸들 중 가장 낮은 낙하 높이. 이전 룸 바닥에 서 있어도 낙하로 보지 않게 한다.
-    public float FallHeight { get; private set; }
+    // 룸이 순간이동으로 떨어져 있어 현재 룸 높이만 쓴다.
+    public float FallHeight => CurrentRoom.FallHeight;
 
     private Room startRoom;
 
@@ -23,7 +23,16 @@ public class RunStats : MonoBehaviour, IResettable
         startRoom = rooms[0];
         foreach (Room room in rooms)
             if (room.Order < startRoom.Order) startRoom = room;
-        SetCurrentRoom(startRoom);
+        CurrentRoom = startRoom;
+        WarnUnlistedRooms();
+    }
+
+    // 룸을 추가하다 목록에 빠뜨리면 리셋·안전 구역에서 빠지므로 알린다.
+    private void WarnUnlistedRooms()
+    {
+        foreach (Room room in FindObjectsByType<Room>(FindObjectsSortMode.None))
+            if (System.Array.IndexOf(rooms, room) < 0)
+                Debug.LogWarning($"RunStats: 룸 목록에 없는 활성 룸 '{room.name}'이 있습니다.", room);
     }
 
     private void OnEnable()
@@ -53,8 +62,11 @@ public class RunStats : MonoBehaviour, IResettable
 
     public void EnterRoom(Room room)
     {
-        if (room.Order > CurrentRoom.Order) SetCurrentRoom(room);
+        if (room.Order > CurrentRoom.Order) CurrentRoom = room;
     }
+
+    // 룸 출구: 순서 규칙 없이 출구가 정한 도착 룸으로 바꾼다.
+    public void MoveToRoom(Room room) => CurrentRoom = room;
 
     public bool IsInCheckpointSafeZone(Bounds bounds)
     {
@@ -63,20 +75,12 @@ public class RunStats : MonoBehaviour, IResettable
         return false;
     }
 
-    private void SetCurrentRoom(Room current)
-    {
-        CurrentRoom = current;
-        FallHeight = current.FallHeight;
-        foreach (Room room in rooms)
-            if (room.Order < current.Order) FallHeight = Mathf.Min(FallHeight, room.FallHeight);
-    }
-
     public void OnReset(ResetScope scope)
     {
         if (scope != ResetScope.Full) return;
         ElapsedTime = 0f;
         DimensionSwitchCount = 0;
         FallCount = 0;
-        SetCurrentRoom(startRoom);
+        CurrentRoom = startRoom;
     }
 }

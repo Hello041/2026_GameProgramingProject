@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// 2D에서는 조명 그림자와 SSAO를 끄고 3D에서는 켠다. 투영이 바뀌는 시점(격자에 덮인 동안)에 바꾼다.
-// TODO(12주차): 평면 셰이딩(조명 밝기 차이 없애기)은 조명 전환 방식 결정 때
+// 2D에서는 조명 그림자·SSAO·월드 셰이더 음영(_LightingBlend)을 끄고 3D에서는 켠다.
+// 투영이 바뀌는 시점(격자에 덮인 동안)에 바꾼다.
 public class DimensionShadows : MonoBehaviour, IResettable
 {
     [SerializeField] private DimensionMode dimensionMode;
@@ -12,6 +12,8 @@ public class DimensionShadows : MonoBehaviour, IResettable
     [SerializeField] private Light mainLight;
     [Tooltip("PC_Renderer의 ScreenSpaceAmbientOcclusion 기능")]
     [SerializeField] private ScriptableRendererFeature ssao;
+
+    private static readonly int LightingBlendId = Shader.PropertyToID("_LightingBlend");
 
     private LightShadows shadows3D;
     private bool ssaoWasActive;
@@ -65,6 +67,7 @@ public class DimensionShadows : MonoBehaviour, IResettable
         bool on = mode == Dimension.Mode3D;
         mainLight.shadows = on ? shadows3D : LightShadows.None;
         ssao.SetActive(on);
+        Shader.SetGlobalFloat(LightingBlendId, on ? 1f : 0f);
     }
 
     public void OnReset(ResetScope scope)

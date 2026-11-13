@@ -32,6 +32,10 @@ public class PlayerController : MonoBehaviour, IResettable
     public Vector3 Position => rb.position;
     public Rigidbody Body => rb;
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
+    public Vector2 MoveInput => moveInput;
+    // 룸 이동 연출로 걷는 중 (kinematic, 입력 없음)
+    public bool IsWalking { get; private set; }
+    public Vector3 WalkDirection => walkTarget - rb.position;
 
     // 제단 위에서 E를 누를 수 있는 상태. HUD 안내도 이 값을 쓴다.
     public bool CanUseAltar =>
@@ -48,6 +52,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private bool jumpPressedInAir;
     private float lastGroundedTime = float.NegativeInfinity;
     private bool isTransitioning;
+    private Vector3 walkTarget;
     // 승강 발판이 이번 물리 프레임에 넘긴 속도와, 지난 프레임에 더해 둔 속도
     private Vector3 platformVelocity;
     private Vector3 appliedPlatformVelocity;
@@ -134,6 +139,11 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
+        if (IsWalking)
+        {
+            Walk();
+            return;
+        }
         if (rb.isKinematic) return;
 
         if (rb.position.y < GameRoot.Instance.Stats.FallHeight)
@@ -150,6 +160,8 @@ public class PlayerController : MonoBehaviour, IResettable
         IsGrounded = GroundCollider != null;
         if (IsGrounded) lastGroundedTime = Time.time;
         sensor.Scan(rb.position, Mode, IsGrounded);
+        // 출구 포탈·룸 출구에 닿아 이번 조회에서 고정되었다.
+        if (rb.isKinematic) return;
 
         if (!IsClimbing && CanStartClimb())
         {
@@ -169,6 +181,31 @@ public class PlayerController : MonoBehaviour, IResettable
             appliedPlatformVelocity = platformVelocity;
         }
         platformVelocity = Vector3.zero;
+    }
+
+    // 룸 출구 연출: 충돌을 무시하고(kinematic) 이동 속도로 target까지 걷는다. 끝나면 고정을 푼다.
+    public void WalkTo(Vector3 target)
+    {
+        walkTarget = target;
+        IsWalking = true;
+        UpdateFrozen();
+    }
+
+    // 리셋 직후 도착 룸 입구 앞에 놓고 체크포인트까지 걷는다. 카메라가 같은 프레임에 transform을 읽으므로 함께 옮긴다.
+    public void PlaceAndWalk(Vector3 from, Vector3 to)
+    {
+        rb.position = from;
+        transform.position = from;
+        WalkTo(to);
+    }
+
+    private void Walk()
+    {
+        Vector3 next = Vector3.MoveTowards(rb.position, walkTarget, config.MoveSpeed * Time.fixedDeltaTime);
+        rb.MovePosition(next);
+        if (next != walkTarget) return;
+        IsWalking = false;
+        UpdateFrozen();
     }
 
     // 밀어내는 이동 오브젝트가 묻는다: 이만큼 옮겨도 World에 막히지 않는지. 2D에서는 Z로 밀리지 않는다.
@@ -325,7 +362,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private void UpdateFrozen()
     {
         GameState state = GameRoot.Instance.State;
-        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isTransitioning;
+        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isTransitioning || IsWalking;
         if (frozen == rb.isKinematic) return;
 
         if (frozen)
@@ -343,6 +380,7 @@ public class PlayerController : MonoBehaviour, IResettable
     public void OnReset(ResetScope scope)
     {
         isTransitioning = false;
+        IsWalking = false;
         IsClimbing = false;
         IsGrounded = false;
         GroundCollider = null;

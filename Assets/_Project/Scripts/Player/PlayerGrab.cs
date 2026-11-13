@@ -18,6 +18,8 @@ public class PlayerGrab : MonoBehaviour
 
     public bool IsGrabbing => grabbedBlock != null;
     public bool CanGrab => grabCandidate != null && !IsGrabbing;
+    // 몸에서 잡은 블록 쪽 수평 방향
+    public Vector3 GrabDirection => grabDirection;
 
     private void Awake()
     {
