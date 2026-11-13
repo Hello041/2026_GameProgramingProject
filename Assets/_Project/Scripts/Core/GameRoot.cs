@@ -31,6 +31,7 @@ public class GameRoot : MonoBehaviour
 
     private readonly List<IResettable> resettables = new();
     private Coroutine resetRoutine;
+    private bool roomResetPressAccepted;
 
     private void Awake()
     {
@@ -53,6 +54,9 @@ public class GameRoot : MonoBehaviour
 
     private void Update()
     {
+        // 막혀 있는 동안 누르기 시작한 R은 떼고 다시 눌러야 한다.
+        if (roomResetAction.action.WasPressedThisFrame())
+            roomResetPressAccepted = State == GameState.Playing && !dimensionMode.IsTransitioning;
         if (roomResetAction.action.WasPerformedThisFrame() && CanRoomReset) RespawnToCheckpoint(true);
 
         if (pauseAction.action.WasPressedThisFrame())
@@ -63,7 +67,8 @@ public class GameRoot : MonoBehaviour
     }
 
     // R 길게 누르기를 받는 상태. 게이지 표시도 이 값을 쓴다.
-    public bool CanRoomReset => State == GameState.Playing && !dimensionMode.IsTransitioning;
+    public bool CanRoomReset =>
+        roomResetPressAccepted && State == GameState.Playing && !dimensionMode.IsTransitioning;
 
     private void OnDestroy()
     {
