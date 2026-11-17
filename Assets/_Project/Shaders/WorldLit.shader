@@ -8,6 +8,9 @@ Shader "Game/WorldLit"
     {
         [MainTexture] _BaseMap("Base Map (Palette)", 2D) = "white" {}
         [MainColor] _BaseColor("Color (Multiply)", Color) = (1, 1, 1, 1)
+        // 켜면 UV 대신 월드 좌표(1 m = 타일 1장)로 찍고, 오브젝트 맨 윗줄 1 m만 _TopEdgeMap을 쓴다(_BaseMap은 안쪽 채움).
+        [Toggle(_WORLD_TILE)] _WorldTile("World Tile (Top Edge + Fill)", Float) = 0
+        [NoScaleOffset] _TopEdgeMap("Top Edge Tile", 2D) = "white" {}
         // TODO(13주차): 가림 오브젝트 디더 투명화
         _DitherFade("Dither Fade", Range(0, 1)) = 0
     }
@@ -27,6 +30,7 @@ Shader "Game/WorldLit"
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_TopEdgeMap);
         ENDHLSL
 
         Pass
@@ -42,6 +46,7 @@ Shader "Game/WorldLit"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #pragma multi_compile_fog
+            #pragma shader_feature_local_fragment _WORLD_TILE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
@@ -78,7 +83,20 @@ Shader "Game/WorldLit"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                #if defined(_WORLD_TILE)
+                // shortcut: 회전 없는 상자만 가정(윗면 = 오브젝트 원점 + 높이 절반), 회전 오브젝트가 생기면 바꾼다.
+                float topY = TransformObjectToWorld(float3(0, 0.5, 0)).y;
+                float3 n = abs(input.normalWS);
+                float3 p = input.positionWS;
+                bool topFace = n.y > 0.5;
+                float2 tileUV = topFace ? p.xz : float2(n.x > 0.5 ? p.z : p.x, p.y - topY);
+                half3 tex = (!topFace && p.y > topY - 1)
+                    ? SAMPLE_TEXTURE2D(_TopEdgeMap, sampler_BaseMap, tileUV).rgb
+                    : SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, tileUV).rgb;
+                half3 albedo = tex * _BaseColor.rgb;
+                #else
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                #endif
                 // 발밑 그림자(DBuffer 데칼)는 3D에서만 켜지므로 조명과 무관하게 바탕색에 바로 입힌다.
                 #if defined(_DBUFFER)
                 ApplyDecalToBaseColor(input.positionCS, albedo);

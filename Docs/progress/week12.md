@@ -195,3 +195,9 @@
 - A단계 사용자 플레이 확인 (완료, 커밋 `1d08ed15`)
 - B단계: R1~R7 플레이 확인. Stage 4 보류. 배치를 손볼 때 출구·입구 바닥 높이 맞추기
 - C단계: 아트, `FacingMarker` 삭제
+
+## 아트 비교 시험: 픽셀 타일셋 (브랜치 `art-test/pixel`)
+- 범위: R2·R3 겉모습만. ThirdParty/Swamp 원본 직접 참조(시험용). 스크린샷 `Docs/art-test/pixel/`.
+- `Game/WorldLit`에 `_WorldTile` 토글(`_WORLD_TILE`) + `_TopEdgeMap` 추가: 월드 좌표 UV(1 m = 타일 1장), 옆면 맨 윗줄 1 m만 윗면 타일, 윗면은 채움 타일. 기존 머티리얼은 토글 꺼짐 = 이전과 같은 코드 경로.
+- 머티리얼 `Materials/ArtTest_Pixel/`(발판 Tile_02/Tile_12, 배경·사다리·나무·바위·덤불은 URP Unlit 컷아웃). `CameraPreset_2D.pixelSize` 6 → 3.
+- 걸린 문제: 1080p에서 2D 30 도트/m vs 타일 32 px/m라 텍셀이 일부 빠짐, 배경 이미지(16 px/m)가 너무 밝고 커서 발판과 경쟁, 벽·바닥이 같은 채움 타일로 이어져 경계가 안 보임, 3D에서 배경 판 아래가 비고 장식 판이 공중에 뜸. 이음새는 없음.
