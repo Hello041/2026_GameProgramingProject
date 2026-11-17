@@ -1043,7 +1043,6 @@ MonoBehaviour:
   order: 2
   checkpoint: {fileID: 705098647}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -1490,7 +1489,6 @@ MonoBehaviour:
   order: 9
   checkpoint: {fileID: 1304759720}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -2666,7 +2664,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2203
+      value: 2201.5
       objectReference: {fileID: 0}
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2997,7 +2995,7 @@ Transform:
   m_GameObject: {fileID: 193956078}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2638, y: 5, z: 0}
+  m_LocalPosition: {x: 2641.3, y: 5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3017,7 +3015,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 1259931127}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &193956081
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3642,7 +3639,7 @@ Transform:
   m_GameObject: {fileID: 288696448}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2844.5, y: 2, z: 0}
+  m_LocalPosition: {x: 2847.3, y: 2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3662,7 +3659,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 1096409963}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &288696451
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3711,7 +3707,7 @@ Transform:
   m_GameObject: {fileID: 338616533}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2438.5, y: 2, z: 0}
+  m_LocalPosition: {x: 2441.3, y: 2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3731,7 +3727,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 393135589}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &338616536
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4104,7 +4099,6 @@ MonoBehaviour:
   order: 4
   checkpoint: {fileID: 883975824}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 2620, y: 4, z: 0}
     m_Extent: {x: 20, y: 6, z: 25}
@@ -4360,7 +4354,6 @@ MonoBehaviour:
   order: 8
   checkpoint: {fileID: 1250299717}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -4503,7 +4496,7 @@ Transform:
   m_GameObject: {fileID: 431316758}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2035.5, y: 3, z: 0}
+  m_LocalPosition: {x: 2038.3, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4523,7 +4516,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 1411100529}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &431316761
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5285,7 +5277,6 @@ MonoBehaviour:
   order: 3
   checkpoint: {fileID: 1663049118}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -5330,7 +5321,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2003
+      value: 2001.5
       objectReference: {fileID: 0}
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.y
@@ -5747,7 +5738,7 @@ Transform:
   m_GameObject: {fileID: 570961410}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2234.5, y: 6, z: 0}
+  m_LocalPosition: {x: 2237.3, y: 6, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5767,7 +5758,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 1739789591}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &570961413
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -6841,7 +6831,6 @@ MonoBehaviour:
   order: 1
   checkpoint: {fileID: 6581556455390420598}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -7848,7 +7837,7 @@ Transform:
   m_GameObject: {fileID: 798357985}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3002, y: 1, z: 0}
+  m_LocalPosition: {x: 3001.5, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7919,8 +7908,8 @@ Transform:
   m_GameObject: {fileID: 815062203}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2033.75, y: -0.25, z: 0}
-  m_LocalScale: {x: 6.5, y: 3.5, z: 2}
+  m_LocalPosition: {x: 2035.25, y: -0.25, z: 0}
+  m_LocalScale: {x: 9.5, y: 3.5, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1424965660}
@@ -8223,8 +8212,8 @@ Transform:
   m_GameObject: {fileID: 848499452}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2433, y: -1, z: 0}
-  m_LocalScale: {x: 14, y: 2, z: 2}
+  m_LocalPosition: {x: 2434.5, y: -1, z: 0}
+  m_LocalScale: {x: 17, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1739789590}
@@ -8779,7 +8768,7 @@ Transform:
   m_GameObject: {fileID: 883975822}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2602, y: 1, z: 0}
+  m_LocalPosition: {x: 2601.5, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9034,7 +9023,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2402
+      value: 2401.5
       objectReference: {fileID: 0}
     - target: {fileID: 199043009671942274, guid: 8a63caf5eb629f445893a05c71f1e9ec, type: 3}
       propertyPath: m_LocalPosition.y
@@ -9159,7 +9148,6 @@ MonoBehaviour:
   order: 7
   checkpoint: {fileID: 1685439544}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 3226, y: 4, z: 0}
     m_Extent: {x: 26, y: 6, z: 25}
@@ -10379,7 +10367,6 @@ MonoBehaviour:
   order: 6
   checkpoint: {fileID: 798357987}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 3024, y: 4, z: 0}
     m_Extent: {x: 24, y: 6, z: 25}
@@ -10435,6 +10422,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomResetGauge
   roomResetAction: {fileID: -2341931865844359038, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   gauge: {fileID: 1099819306}
+  viewCamera: {fileID: 1014402000}
+  target: {fileID: 5902625407942815604}
+  worldOffset: {x: 0, y: 1, z: 0}
 --- !u!114 &1099819306
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10661,7 +10651,6 @@ MonoBehaviour:
   order: 100
   checkpoint: {fileID: 1003778384}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -10896,7 +10885,6 @@ MonoBehaviour:
   order: 5
   checkpoint: {fileID: 139007309}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -12097,7 +12085,6 @@ MonoBehaviour:
   order: 6
   checkpoint: {fileID: 1829018994}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -12780,7 +12767,6 @@ MonoBehaviour:
   order: 5
   checkpoint: {fileID: 1783036285}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 2823, y: 4, z: 0}
     m_Extent: {x: 23, y: 6, z: 25}
@@ -13915,8 +13901,8 @@ Transform:
   m_GameObject: {fileID: 1329855165}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2839, y: -1, z: 0}
-  m_LocalScale: {x: 14, y: 2, z: 2}
+  m_LocalPosition: {x: 2840.5, y: -1, z: 0}
+  m_LocalScale: {x: 17, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1259931126}
@@ -14270,7 +14256,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 1997100860}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &1366849108
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -15075,7 +15060,6 @@ MonoBehaviour:
   order: 2
   checkpoint: {fileID: 146832725}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 2218, y: 4, z: 0}
     m_Extent: {x: 18, y: 6, z: 25}
@@ -15520,7 +15504,6 @@ MonoBehaviour:
   order: 1
   checkpoint: {fileID: 529943145}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 2018.5, y: 4, z: 0}
     m_Extent: {x: 18.5, y: 6, z: 25}
@@ -15891,6 +15874,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameRoot
   runStats: {fileID: 1468935095}
   dimensionMode: {fileID: 1468935098}
+  cameraController: {fileID: 1014402002}
   player: {fileID: 5902625407942815603}
   roomResetAction: {fileID: -2341931865844359038, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
   pauseAction: {fileID: 3510483898025560467, guid: b95d3f6a443de6643a0cedd308b96421, type: 3}
@@ -16092,7 +16076,6 @@ MonoBehaviour:
   order: 7
   checkpoint: {fileID: 1974245955}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -17431,7 +17414,7 @@ Transform:
   m_GameObject: {fileID: 1644282783}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3044.5, y: 2, z: 0}
+  m_LocalPosition: {x: 3049.3, y: 2, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17451,7 +17434,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomExit
   destination: {fileID: 931832616}
   direction: 1
-  walkDistance: 1.5
 --- !u!65 &1644282786
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -17819,8 +17801,8 @@ Transform:
   m_GameObject: {fileID: 1664648065}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2229, y: 1, z: 0}
-  m_LocalScale: {x: 14, y: 6, z: 2}
+  m_LocalPosition: {x: 2230.5, y: 1, z: 0}
+  m_LocalScale: {x: 17, y: 6, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1411100528}
@@ -18110,8 +18092,8 @@ Transform:
   m_GameObject: {fileID: 1681744904}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3039, y: -1, z: 0}
-  m_LocalScale: {x: 18, y: 2, z: 2}
+  m_LocalPosition: {x: 3040.5, y: -1, z: 0}
+  m_LocalScale: {x: 21, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1096409962}
@@ -18247,7 +18229,6 @@ MonoBehaviour:
   order: 4
   checkpoint: {fileID: 1926233880}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -18278,7 +18259,7 @@ Transform:
   m_GameObject: {fileID: 1685439542}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3202, y: 1, z: 0}
+  m_LocalPosition: {x: 3201.5, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18651,7 +18632,6 @@ MonoBehaviour:
   order: 10
   checkpoint: {fileID: 1455014191}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -18712,7 +18692,6 @@ MonoBehaviour:
   order: 3
   checkpoint: {fileID: 930336472}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 2420, y: 4, z: 0}
     m_Extent: {x: 20, y: 6, z: 25}
@@ -18900,7 +18879,7 @@ Transform:
   m_GameObject: {fileID: 1783036283}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2802, y: 1, z: 0}
+  m_LocalPosition: {x: 2801.5, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18997,7 +18976,6 @@ MonoBehaviour:
   order: 11
   checkpoint: {fileID: 1092604253}
   fallHeight: -10
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
@@ -20933,7 +20911,6 @@ MonoBehaviour:
   order: 101
   checkpoint: {fileID: 133001513}
   fallHeight: -6
-  entranceWalkDistance: 2
   cameraBounds:
     m_Center: {x: 1112, y: 5, z: 0}
     m_Extent: {x: 13, y: 6, z: 25}
@@ -21314,8 +21291,8 @@ Transform:
   m_GameObject: {fileID: 2067824122}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2629, y: 1, z: 0}
-  m_LocalScale: {x: 22, y: 6, z: 2}
+  m_LocalPosition: {x: 2630.5, y: 1, z: 0}
+  m_LocalScale: {x: 25, y: 6, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 393135588}

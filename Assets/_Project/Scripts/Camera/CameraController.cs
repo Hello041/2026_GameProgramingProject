@@ -16,6 +16,9 @@ public class CameraController : MonoBehaviour, IResettable
     private Vector3 followVelocity;
     private Coroutine transitionRoutine;
     private bool snapPending = true;
+    // 룸 이동 슬라이드: 시작 오프셋과 경과 시간
+    private Vector3 slideOffset;
+    private float slideTime = float.PositiveInfinity;
 
     private void Awake()
     {
@@ -47,16 +50,34 @@ public class CameraController : MonoBehaviour, IResettable
             followPoint = target.position;
             followVelocity = Vector3.zero;
             current.ApplyLens(cam);
-            transform.SetPositionAndRotation(TargetPosition(current), current.Rotation);
+            transform.SetPositionAndRotation(TargetPosition(current) + SlideOffset(), current.Rotation);
             return;
         }
 
         if (transitionRoutine != null) return;
 
         UpdateFollowPoint(current);
+        if (slideTime < transition.RoomSlideTime)
+        {
+            slideTime += Time.deltaTime;
+            transform.position = TargetPosition(current) + SlideOffset();
+            return;
+        }
         transform.position = Vector3.SmoothDamp(transform.position, TargetPosition(current),
             ref followVelocity, current.FollowSmoothTime);
     }
+
+    // 룸 출구 순간이동 직후(리셋 뒤) 부른다. 넘어온 쪽으로 한 화면 떨어진 곳에서 시작해 제자리로 밀려 들어온다.
+    public void SlideIn(float direction)
+    {
+        slideOffset = Vector3.left * (direction * preset2D.OrthographicSize * 2f * cam.aspect);
+        slideTime = 0f;
+    }
+
+    public float SlideTime => transition.RoomSlideTime;
+
+    private Vector3 SlideOffset() =>
+        slideOffset * (1f - Mathf.SmoothStep(0f, 1f, slideTime / transition.RoomSlideTime));
 
     // 2D는 화면이 현재 룸 경계 밖을 비추지 않게 제한한다. 경계가 화면보다 작은 축은 경계 중앙에 고정. 3D는 제한 없음.
     private Vector3 TargetPosition(CameraPreset preset)
@@ -128,5 +149,6 @@ public class CameraController : MonoBehaviour, IResettable
         transitionRoutine = null;
         current = preset2D;
         snapPending = true;
+        slideTime = float.PositiveInfinity;
     }
 }

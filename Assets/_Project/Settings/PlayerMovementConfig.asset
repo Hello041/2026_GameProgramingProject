@@ -20,4 +20,12 @@ MonoBehaviour:
   coyoteTime: 0.1
   jumpBufferTime: 0.1
   groundCheckDistance: 0.08
+  overlapCheckInset: 0.05
   climbSpeed: 3
+  facingTurnSpeed: 720
+  facingSideThreshold: 0.2
+  pushDelay: 0.2
+  grabReach: 0.15
+  grabGap: 0.02
+  grabAlignRate: 10
+  grabPushMinDot: 0.3

@@ -15,8 +15,8 @@ public class DimensionTransitionConfig : ScriptableObject
     [SerializeField] private float gridPixelSize = 30f;
     [Tooltip("전환 중 격자선 진하기 (0 ~ 1)")]
     [SerializeField, Range(0f, 1f)] private float gridLineAlpha = 0.35f;
-    [Tooltip("룸 이동: 파동 중심을 화면 중앙에서 넘어가는 방향으로 떨어뜨리는 거리(화면 너비 배수). 클수록 직선에 가깝게 쓴다")]
-    [SerializeField] private float travelWaveDistance = 10f;
+    [Tooltip("룸 이동: 카메라가 한 화면 옆에서 밀려 들어오는 시간 (초)")]
+    [SerializeField] private float roomSlideTime = 0.5f;
 
     public float Duration => duration;
     public float BlendStart => blendStart;
@@ -24,5 +24,5 @@ public class DimensionTransitionConfig : ScriptableObject
     public float BlendEnd => blendEnd;
     public float GridPixelSize => gridPixelSize;
     public float GridLineAlpha => gridLineAlpha;
-    public float TravelWaveDistance => travelWaveDistance;
+    public float RoomSlideTime => roomSlideTime;
 }

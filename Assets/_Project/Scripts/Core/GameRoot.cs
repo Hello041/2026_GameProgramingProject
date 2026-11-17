@@ -20,7 +20,9 @@ public class GameRoot : MonoBehaviour
 
     [SerializeField] private RunStats runStats;
     [SerializeField] private DimensionMode dimensionMode;
-    [Tooltip("룸 출구 연출에서 걷게 할 플레이어")]
+    [Tooltip("룸 출구로 넘어갈 때 밀어 넣을 카메라")]
+    [SerializeField] private CameraController cameraController;
+    [Tooltip("룸 출구로 넘어간 뒤 걸어 들어오게 할 플레이어")]
     [SerializeField] private PlayerController player;
     [Tooltip("룸 다시 시작 (R, Hold 0.5초)")]
     [SerializeField] private InputActionReference roomResetAction;
@@ -33,7 +35,6 @@ public class GameRoot : MonoBehaviour
 
     private readonly List<IResettable> resettables = new();
     private Coroutine resetRoutine;
-    private Coroutine travelRoutine;
     private bool roomResetPressAccepted;
 
     private void Awake()
@@ -45,7 +46,7 @@ public class GameRoot : MonoBehaviour
             return;
         }
         Instance = this;
-        if (runStats == null || dimensionMode == null || player == null || roomResetAction == null || pauseAction == null)
+        if (runStats == null || dimensionMode == null || cameraController == null || player == null || roomResetAction == null || pauseAction == null)
             Debug.LogError("GameRoot: 인스펙터 참조가 비어 있습니다.", this);
     }
 
@@ -152,28 +153,27 @@ public class GameRoot : MonoBehaviour
         dimensionMode.StartResetRelease();
     }
 
-    // 룸 출구에 닿음. 걸어 들어가며 출구 방향부터 덮고, 덮인 순간 도착 룸으로 옮긴 뒤 같은 방향으로 풀며 걸어 나온다.
+    // 룸 출구에 닿음(2D 화면 밖). 낙하 리스폰과 같은 리셋으로 2D·도착 룸에 옮기고(퍼즐 유지),
+    // 카메라가 넘어온 쪽에서 먼저 밀려 들어온 뒤 플레이어가 화면 밖에서 체크포인트까지 뒤따라 걷는다.
     public void TravelThrough(RoomExit exit)
     {
         if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
-        travelRoutine = StartCoroutine(Travel(exit));
-    }
-
-    private IEnumerator Travel(RoomExit exit)
-    {
-        Vector3 direction = Vector3.right * exit.Direction;
-        player.WalkTo(player.Position + direction * exit.WalkDistance);
-        dimensionMode.StartResetCover(exit.Direction);
-        yield return new WaitForSeconds(dimensionMode.ResetCoverTime);
-        travelRoutine = null;
-
-        // 낙하 리스폰과 같은 리셋으로 모드·몸·카메라·그림자·조명을 2D로 되돌리고(퍼즐 유지) 도착 룸 체크포인트에 세운다.
         Room room = exit.Destination;
+        float enterY = player.Position.y;
         runStats.MoveToRoom(room);
         ResetAll(ResetScope.Respawn);
-        Vector3 checkpoint = room.Checkpoint.transform.position;
-        player.PlaceAndWalk(checkpoint - direction * room.EntranceWalkDistance, checkpoint);
-        dimensionMode.StartResetRelease(exit.Direction);
+        cameraController.SlideIn(exit.Direction);
+        if (!room.HasCameraBounds) return;
+
+        // 넘어온 쪽 카메라 경계 바로 밖(2D 화면 밖)에서 출발한다. 걷는 길이는 체크포인트 위치로 정한다.
+        // 출구에 닿은 높이 그대로 걸어 들어온다. 도착 룸 바닥보다 낮으면 바닥에 묻히지 않게 선 높이로 올린다.
+        Vector3 to = room.Checkpoint.transform.position;
+        to.y = Mathf.Max(enterY, player.StandingY(to));
+        Bounds bounds = room.CameraBounds;
+        float edge = exit.Direction > 0f ? bounds.min.x : bounds.max.x;
+        Vector3 from = new(edge - exit.Direction * player.BodyRadius, to.y, to.z);
+        // 카메라가 다 밀려 들어온 뒤에 걷기 시작해, 카메라가 먼저 가고 플레이어가 뒤따르게 한다.
+        player.PlaceAndWalk(from, to, cameraController.SlideTime);
     }
 
     // 퍼즐 오브젝트의 OnReset이 묻는다: Respawn은 그대로, Room은 현재 룸 소속만, Full은 전부.
@@ -185,8 +185,6 @@ public class GameRoot : MonoBehaviour
         // 덮는 연출 중에 전체 재시작이 들어오면 예약된 리셋을 취소한다.
         if (resetRoutine != null) StopCoroutine(resetRoutine);
         resetRoutine = null;
-        if (travelRoutine != null) StopCoroutine(travelRoutine);
-        travelRoutine = null;
 
         // 리셋 중 오브젝트가 꺼지며 등록 해제되어도 순회가 깨지지 않게 복사본으로 돈다.
         foreach (var resettable in resettables.ToArray())

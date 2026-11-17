@@ -65,19 +65,17 @@ public class DimensionFX : MonoBehaviour, IResettable
     private void HandleResetCover()
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
-        fxRoutine = StartCoroutine(Play(currentPixelSize, preset2D.PixelSize, 0f, dimensionMode.CoverDirection));
+        fxRoutine = StartCoroutine(Play(currentPixelSize, preset2D.PixelSize, 0f));
     }
 
     // 리셋 직후 같은 프레임에 불려, 화면이 다 덮인 시점부터 이어서 재생한다.
     private void HandleResetRelease()
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
-        fxRoutine = StartCoroutine(Play(preset2D.PixelSize, preset2D.PixelSize, transition.BlendStart,
-            dimensionMode.CoverDirection));
+        fxRoutine = StartCoroutine(Play(preset2D.PixelSize, preset2D.PixelSize, transition.BlendStart));
     }
 
-    // direction 0: 플레이어 중심 파동, ±1: 중심을 화면 밖 ±X 멀리 고정해 그쪽 화면 끝부터 거의 직선으로 쓴다(룸 이동).
-    private IEnumerator Play(float from, float to, float startTime, float direction = 0f)
+    private IEnumerator Play(float from, float to, float startTime)
     {
         float grid = transition.GridPixelSize;
         float alpha = transition.GridLineAlpha;
@@ -89,9 +87,7 @@ public class DimensionFX : MonoBehaviour, IResettable
         while (time < transition.Duration)
         {
             time += Time.deltaTime;
-            Vector3 center = direction == 0f
-                ? cam.WorldToViewportPoint(waveTarget.position)
-                : new Vector3(0.5f + direction * transition.TravelWaveDistance, 0.5f, 0f);
+            Vector3 center = cam.WorldToViewportPoint(waveTarget.position);
             float maxRadius = FarthestCornerDistance(center) + Mathf.Max(grid, from, to);
             Shader.SetGlobalVector(WaveCenterId, center);
 

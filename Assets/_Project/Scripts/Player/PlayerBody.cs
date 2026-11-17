@@ -16,6 +16,12 @@ public class PlayerBody : MonoBehaviour
 
     public float Radius => body.radius;
 
+    // point 아래 World 윗면에 섰을 때의 Rigidbody Y. 아래에 아무것도 없으면 point.y 그대로.
+    public float StandingY(Vector3 point) =>
+        Physics.Raycast(point, Vector3.down, out RaycastHit hit, Mathf.Infinity, groundMask, QueryTriggerInteraction.Ignore)
+            ? hit.point.y + body.height * 0.5f - body.center.y
+            : point.y;
+
     private void Awake()
     {
         if (config == null || rb == null || body == null || body2D == null)

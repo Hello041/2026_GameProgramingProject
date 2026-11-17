@@ -6,7 +6,7 @@
 | 단계 | 내용 | 상태 |
 | :--- | :--- | :--- |
 | A | 공통 월드 셰이더·조명 전환, 룸 출구(순간이동), 2D 룸 카메라 경계, 플레이어 방향 | 완료, 사용자 확인 통과. 커밋 `1d08ed15` |
-| B | 데모 레벨 R1~R7(+R8~R9) | Stage 1(R1~R3) 커밋 `86a4d192`, Stage 2(R4~R5) 커밋 `962892a3`. Stage 3(R6~R7) 배치 완료. R1~R7 사용자 플레이 확인 대기. Stage 4 선택 |
+| B | 데모 레벨 R1~R7(+R8~R9) | Stage 1(R1~R3) 커밋 `86a4d192`, Stage 2(R4~R5) 커밋 `962892a3`, Stage 3(R6~R7) 커밋 `426e653a`. **B단계 Stage 3까지 완료, Stage 4 보류**(출구 포탈은 R7 끝 그대로). R1~R7 사용자 플레이 확인 대기. 룸 이동 연출 다듬기(2026-11-17) 완료 |
 | C | 아트(Kenney), 플레이어 모델, 색 규칙·두께 확정 | 대기 |
 
 ## 다음에 이어 할 일 (2026-11-17)
@@ -15,18 +15,19 @@
    - R7: 2D로 지나가며 S1을 밟아도 2D 화면이 그대로인지, M이 Z+4로 온 뒤 3D로 주머니 P에 들어가지는지, O가 내려간 뒤 2D로 Bp를 건너는지
    - 제단·스위치 받침(높이 0.15 m)이 2D·3D로 걸어 오를 때 걸리지 않는지, 받침 위에서 스위치가 한 번만 눌리는지, R5 F2 끝에서 F3·F4로 3D 대각선 점프가 막히는지
    - MCP 자동 확인은 Unity 창에 포커스가 없으면 플레이 모드 프레임이 진행되지 않아 못 한다
-2. 이후 선택 Stage 4(R8~R9), 그다음 C단계
+2. C단계(아트 적용). Stage 4(R8~R9)는 보류
+   - 배치를 다시 손볼 때 출구 바닥 높이와 다음 룸 입구 바닥 높이를 맞춘다(아래 "룸 이동 연출 다듬기"의 남은 문제)
 3. 결정 대기: R2 착시 판자를 얇은 판자로 만들어 모양으로 단서를 주는 방식, R3에서 3D로 끝까지 못 가게 막은 구성(사용자가 "일단 만들어 보고 확인"하기로 함)
 
 ## 구조 한눈에 보기 (A)
 - **조명 전환**: `Game/WorldLit` 셰이더가 전역 값 `_LightingBlend`로 `lerp(텍스처×색, 음영 결과)`. 값은 `DimensionShadows.Apply`가 그림자·SSAO와 같은 순간(투영 전환 0.5초, 리셋은 즉시)에 넣는다. Properties에 `_LightingBlend`를 두지 않는다(머티리얼 값이 전역 값을 가림)
 - **셰이더 패스**: ForwardLit(Lambert + `SampleSH` 환경광, 메인 라이트 그림자, SSAO, DBuffer 데칼, 안개), ShadowCaster, DepthOnly, DepthNormals. `_BaseMap`·`_BaseColor`는 URP Lit과 같은 이름. `_DitherFade`는 속성만(13주차)
-- **룸 이동 흐름**: `PlayerInteractionSensor` → `RoomExit.Reach` → `GameRoot.TravelThrough` → `Travel` 코루틴
-  1. `PlayerController.WalkTo`(kinematic `MovePosition`, 이동 속도)로 출구 방향 `walkDistance`만큼 걷기 + `DimensionMode.StartResetCover(방향)`로 방향성 덮기
-  2. 0.3초(덮인 순간): `RunStats.MoveToRoom(도착 룸)` → `ResetAll(Respawn)`(2D 모드·몸·카메라 스냅·그림자·조명, 퍼즐 유지) → `PlaceAndWalk(체크포인트 − 방향 × entranceWalkDistance, 체크포인트)` → `StartResetRelease(방향)`
-  3. 조작은 걷기(`IsWalking`)와 풀기(`IsTransitioning`)가 모두 끝나면 돌아온다(늦게 끝나는 쪽, 사용자 결정)
-  - 전환·낙하 횟수에 세지 않음(전환 이벤트를 쓰지 않음). `R`은 `CanRoomReset`이 `IsWalking`도 보아 무시. 일시정지는 `WaitForSeconds`·`FixedUpdate`가 멈춰 이어짐. `F2`·[메인으로]·메뉴 [룸 다시 시작]은 `ResetAll`이 `travelRoutine`을 끊는다
-- **방향성 격자**: `DimensionMode.CoverDirection`(0 = 플레이어 중심, ±1 = 룸 이동). `DimensionFX.Play`가 ±1이면 파동 중심을 뷰포트 (0.5 ± `travelWaveDistance`, 0.5)에 고정 → 그쪽 화면 끝부터 거의 직선으로 덮고 같은 방향으로 풀린다
+- **룸 이동 흐름**: `PlayerInteractionSensor` → `RoomExit.Reach` → `GameRoot.TravelThrough` (코루틴 없음, 격자 연출 없음)
+  1. 출구는 2D 카메라 경계 밖이라 플레이어가 화면 밖으로 다 나간 뒤 닿는다
+  2. 닿는 순간 `RunStats.MoveToRoom(도착 룸)` → `ResetAll(Respawn)`(2D 모드·몸·카메라 스냅·그림자·조명, 퍼즐 유지) → `CameraController.SlideIn(방향)` → `PlayerController.PlaceAndWalk(넘어온 쪽 경계 끝 − 방향 × 몸 반지름, 체크포인트 X, 슬라이드 시간)`. 걷는 높이는 출구에 닿은 순간의 플레이어 Y(도착 룸 바닥에 선 높이보다 낮으면 그 높이, `PlayerBody.StandingY`). 바닥보다 높으면 다 걸은 뒤 떨어진다
+  3. 슬라이드: 스냅 위치에서 넘어온 쪽으로 한 화면 떨어진 곳에서 시작해 `roomSlideTime`(0.5초) 동안 SmoothStep으로 제자리. 플레이어는 화면 밖에서 슬라이드가 끝날 때까지 기다렸다가 이동 속도(5 m/s)로 걸어 들어온다(1.9 m ≈ 0.4초, 합계 약 0.9초). 걷는 동안 kinematic·입력 차단, 끝나면 조작 복귀
+  - 걷는 길이는 체크포인트 위치로 정한다(데모 룸은 경계 왼쪽 끝 + 1.5 m → 1.9 m ≈ 0.4초). 경계가 없는 룸(T1)은 걷지 않고 체크포인트에 바로 선다
+  - 전환·낙하 횟수에 세지 않음. `R`은 걷는 동안 무시. `F2`·메뉴는 `OnReset`이 걷기를 끊는다
 - **카메라 경계**: `Room.cameraBounds`(크기 0이면 제한 없음, 씬 뷰 청록색 기즈모). `CameraController.TargetPosition`이 2D 프리셋일 때만 X·Y를 화면 반폭·반높이만큼 안쪽으로 제한, 경계가 화면보다 작은 축은 중앙 고정. 추적·스냅·3D→2D 전환 목표에 적용
 - **바라보는 방향**: `PlayerFacing`(Player 루트)이 `LateUpdate`에서 상태를 읽어 `Visual`만 돌린다. 우선순위: 걷기 → 사다리(+Z) → 잡기(`PlayerGrab.GrabDirection`) → 2D 좌우 → 3D 속도 방향(`RotateTowards`, `facingTurnSpeed`). 3D→2D는 전환 시작에 X 부호(`facingSideThreshold` 미만이면 이전 2D 방향)를 정하고 BlendStart(0.3초)까지 회전을 멈춰 격자 아래에서 바뀐다. 리셋 = +X
 - **낙하 높이**: `RunStats.FallHeight` = 현재 룸 값만
@@ -36,18 +37,18 @@
 | 파일 | 내용 |
 | :--- | :--- |
 | `Shaders/WorldLit.shader` (새로) | 공통 월드 셰이더 `Game/WorldLit` |
-| `Scripts/Core/RoomExit.cs` (새로) | 도착 룸, 방향(±1), 걸어 들어가는 거리 |
+| `Scripts/Core/RoomExit.cs` (새로) | 도착 룸, 방향(±1) |
 | `Scripts/Player/PlayerFacing.cs` (새로) | 겉모습 방향 |
-| `Scripts/Core/GameRoot.cs` | `player` 참조, `TravelThrough`/`Travel`, `ResetAll`이 룸 이동도 끊음, `R`은 걷는 중 무시 |
-| `Scripts/Core/Room.cs` | `entranceWalkDistance`, `cameraBounds`, 기즈모 |
+| `Scripts/Core/GameRoot.cs` | `cameraController`·`player` 참조, `TravelThrough`(이동 → 슬라이드 → 걸어 들어오기) |
+| `Scripts/Core/Room.cs` | `cameraBounds`, 기즈모 |
 | `Scripts/Core/RunStats.cs` | `FallHeight` 현재 룸만, `MoveToRoom`, 미등록 룸 경고 |
-| `Scripts/Camera/CameraController.cs` | 2D 룸 경계 제한 |
+| `Scripts/Camera/CameraController.cs` | 2D 룸 경계 제한, 룸 이동 슬라이드(`SlideIn`, `SlideTime`) |
 | `Scripts/Camera/CameraPreset.cs` | `OrthographicSize` 공개 |
-| `Scripts/Dimension/DimensionMode.cs` | `CoverDirection`, 리셋 덮기·풀기에 방향 인자 |
-| `Scripts/Dimension/DimensionTransitionConfig.cs` | `travelWaveDistance`(기본 10) |
-| `Scripts/FX/DimensionFX.cs` | 방향성 파동 |
+| `Scripts/Dimension/DimensionTransitionConfig.cs` | `roomSlideTime`(기본 0.5) |
 | `Scripts/FX/DimensionShadows.cs` | `_LightingBlend` 전환 (이름은 씬 연결 유지를 위해 그대로) |
-| `Scripts/Player/PlayerController.cs` | `WalkTo`/`PlaceAndWalk`/`Walk`, `IsWalking`, `WalkDirection`, `MoveInput`, 고정 조건에 걷기, 조회 직후 고정되면 이번 물리 프레임 중단 |
+| `Scripts/Player/PlayerController.cs` | `WalkTo`/`PlaceAndWalk`(대기 시간)/`Walk`, `IsWalking`, `WalkDirection`, `MoveInput`, `BodyRadius`, `StandingY`, 고정 조건에 걷기, 고정을 풀 때 속도 0, 조회 직후 고정되면 이번 물리 프레임 중단 |
+| `Scripts/Player/PlayerBody.cs` | `StandingY`(아래 바닥에 선 높이) |
+| `Scripts/UI/RoomResetGauge.cs` | R 게이지가 플레이어 위치를 따라감 |
 | `Scripts/Player/PlayerGrab.cs` | `GrabDirection` 공개 |
 | `Scripts/Player/PlayerMovementConfig.cs` | `facingTurnSpeed`(720°/s), `facingSideThreshold`(0.2) |
 | `Scripts/Player/PlayerInteractionSensor.cs` | `RoomExit` 조회 |
@@ -131,17 +132,60 @@
 
 - 확인: 배치·참조(체크포인트, 스위치→대상, 출구 도착 룸, 룸 목록)·저장된 파일·플레이 시작할 때 경고 없음까지 MCP로 확인. 풀이 플레이는 사용자 확인 대기
 
+## 룸 이동 연출 다듬기 (2026-11-17, 플레이 피드백 반영)
+
+### 최종 동작
+1. 출구(`RoomExit`)는 2D 카메라 경계 오른쪽 끝 + 1.3 m에 있어, 플레이어가 화면 밖으로 다 나간 뒤 닿는다
+2. 닿는 순간(격자 연출 없음) 도착 룸으로 옮기고 낙하 리스폰과 같은 리셋(2D, 퍼즐 유지)
+3. 카메라가 넘어온 쪽으로 한 화면 떨어진 곳에서 `roomSlideTime`(0.5초) 동안 먼저 밀려 들어온다
+4. 슬라이드가 끝나면 플레이어가 넘어온 쪽 경계 바로 밖에서 체크포인트까지 이동 속도로 걸어 들어온다(1.9 m ≈ 0.4초). 걷는 높이는 출구에 닿은 순간의 Y(도착 룸 바닥에 선 높이보다 낮으면 그 높이). 기다리고 걷는 동안 kinematic·입력 차단, 끝나면 조작 복귀
+
+### 과정 (피드백 → 변경)
+| 순서 | 피드백 | 변경 | 결과 |
+| :--- | :--- | :--- | :--- |
+| 1 | 출구 끝에 조금만 닿아도 넘어가 어색함 | 출구를 카메라 경계 밖(+1.3 m)으로, 마지막 바닥을 경계 밖 3 m까지 늘림(MCP) | 유지 |
+| 2 | 걸어 나오기 시간이 화면 전환과 달라 어색함 | 걸어 나오기를 풀기 시간에 맞춤 → 그래도 어색해 걸어 나오기 삭제 | 걸어 나오기 삭제 |
+| 3 | 화면 전환까지 없애고 자연스럽게 이어지게 | 격자 연출 삭제, 룸 배치를 잇는 대신 카메라 슬라이드 선택(사용자 선택) | 슬라이드 유지 |
+| 4 | 기존 격자를 섞을 수 없는지 | 덮기 → 순간이동 → 슬라이드 + 같은 방향 풀기 | 6에서 되돌림 |
+| 5 | 너무 바로 넘어감 | 덮인 채 0.4초 머문 뒤 풀기와 슬라이드 | 6에서 되돌림 |
+| 6 | 카메라가 먼저 가고 플레이어가 뒤따르는 느낌 / 격자는 빼고 걷기만 | 격자 다시 삭제, 화면 밖에서 걸어 들어오기 추가 | 유지 |
+| 7 | 카메라와 플레이어 사이 간격이 없음 | 슬라이드가 끝난 뒤 걷기 시작 | 유지 |
+| 8 | 걸어 들어오는 길이를 줄이고 싶음 | 룸별 거리 값을 넣었다가, 사용자 제안대로 체크포인트를 당기는 방식으로 바꿈: R1~R7 체크포인트를 경계 왼쪽 끝 + 1.5 m로(MCP) | 체크포인트 이동 |
+| 9 | 걸어 들어온 뒤 체크포인트보다 더 나감 | kinematic `MovePosition` 속도가 남는 것으로 보고 고정을 풀 때 속도 0 | 유지 |
+| 10 | R 게이지가 플레이어가 아닌 화면 중앙에 뜸 | 게이지가 플레이어 위치 + `worldOffset`(0, 1, 0)을 따라감. `viewCamera`·`target` 연결(MCP) | 유지 |
+| 11 | 걷는 높이를 출구에 닿은 순간의 Y로 | 출구 Y로 걷되 도착 룸 바닥보다 낮으면 선 높이로 | 유지 |
+
+### 코드에서 정리된 것
+- 삭제: `Room.entranceWalkDistance`, `RoomExit.walkDistance`(출구 너머 걸어 들어가기), 방향성 격자(`DimensionMode.CoverDirection`, `DimensionFX` 방향성 파동, `DimensionTransitionConfig.travelWaveDistance`)
+- 추가: `CameraController.SlideIn`/`SlideTime`, `DimensionTransitionConfig.roomSlideTime`, `GameRoot.cameraController`, `PlayerController.PlaceAndWalk`의 대기 시간, `PlayerController.BodyRadius`/`StandingY`, `PlayerBody.StandingY`, `RoomResetGauge.viewCamera`/`target`/`worldOffset`
+- `DimensionTransitionConfig.asset`의 `travelWaveDistance: 16`(사용자 조정값)은 필드가 없어져 쓰지 않는다. 에셋을 다음에 저장할 때 사라진다. 격자 크기 16·격자선 0.3도 사용자가 직접 바꾼 값이다(명세 30 px·0.35와 다름)
+
+### 남은 문제
+- 출구 바닥 높이와 다음 룸 입구 바닥 높이가 다르다. 걷는 높이가 출구 Y라, 높은 출구에서 넘어오면 공중으로 걸어 들어와 체크포인트에서 떨어진다. 나중에 배치할 때 맞춘다
+
+| 출구 | 출구 바닥 | 다음 룸 입구 바닥 |
+| :--- | :--- | :--- |
+| R1 → R2 | 1.5 | 0 |
+| R2 → R3 | 4 | 0 |
+| R4 → R5 | 4 | 0 |
+| R3 → R4, R5 → R6, R6 → R7 | 0 | 0 |
+
+- 슬라이드가 시작될 때 새 룸 경계 왼쪽(배경판 밖) 빈 배경이 잠깐 보이고, 3D에서 넘어오면 원근 → 직교가 가림 없이 바뀐다
+- 경계가 없는 룸(T1)은 걷지 않고 체크포인트에 바로 선다
+- 플레이 확인은 사용자가 하며 피드백을 줬다. MCP로는 컴파일·참조·저장된 파일까지만 확인
+
 ## 수정 이력
 - 2026-11-13: A단계 커밋 `1d08ed15`, Stage 1(R1~R3) 배치
 - 2026-11-16: Stage 1 커밋 `86a4d192`. Stage 2(R4~R5) 배치, R3 임시 포탈 → R4 `RoomExit`, 포탈 R5 끝으로 이동. 제단 `Body`(R3~R5)와 Switch_R5 `Visual`을 바닥 위 받침(높이 0.15 m)으로 바꿔 Z 파이팅 해결
 - 2026-11-17: Stage 2 커밋 `962892a3`. Stage 3(R6~R7) 배치, R5 끝 포탈 → R6 `RoomExit`, 포탈 R7 끝으로 이동
+- 2026-11-17: 룸 이동 연출 다듬기(아래 절). 출구를 화면 밖으로, 격자 연출 제거, 카메라 슬라이드 + 걸어 들어오기, 체크포인트 당김, R 게이지 위치 수정
 
 ## 룸 추가 절차
 1. `Demo` 아래에 빈 오브젝트 `Room_Rn`을 만들고 다른 룸과 200 m 이상 떨어진 X에 둔다. `Room` 컴포넌트를 붙인다
-2. `Room` 값: 순서(앞 룸 + 1), 낙하 높이(가장 낮은 바닥 아래쪽보다 충분히 아래), 입구 걸어 나오기 거리(기본 2), 카메라 경계(세로 12 m 이상, 가로 약 21 m 이상. 경계 Z 크기는 상관없음)
-3. `Prefabs/Checkpoint`를 룸 자식으로 놓고(입구 바닥 윗면 + 1, 2D로 설 수 있는 곳) `Room.checkpoint`에 연결한다. 체크포인트 왼쪽(입구 방향 반대쪽)으로 걸어 나오기 거리만큼은 충돌 오브젝트 없이 비운다
+2. `Room` 값: 순서(앞 룸 + 1), 낙하 높이(가장 낮은 바닥 아래쪽보다 충분히 아래), 카메라 경계(세로 12 m 이상, 가로 약 21 m 이상. 경계 Z 크기는 상관없음)
+3. `Prefabs/Checkpoint`를 룸 자식으로 놓고(입구 바닥 윗면 + 1, 2D로 설 수 있는 곳) `Room.checkpoint`에 연결한다. 카메라 경계 왼쪽 끝 + 1.5 m에 두면 걸어 들어오는 길이가 1.9 m다. 경계 왼쪽 끝에서 체크포인트까지는 충돌 오브젝트 없이 비운다
 4. 발판·벽은 `World` 레이어 큐브(Z 4의 배수, Z 두께 2), 제단·사다리·포탈은 데모 룸에 있는 것을 복사한다(제단은 받침형 `Body`, 그레이박스 제단은 Z 파이팅이 있음). 스위치·문은 데모 룸(R5)에서 복사하고(스위치는 받침형 `Visual`) `movers`·`positionB`를 새로 설정한다
-5. 이전 룸 끝의 `RoomExit`(Interaction 레이어 트리거, 1×3×2) `destination`을 새 룸으로, 방향 +1, 걸어 들어가는 거리 1.5. 출구 너머 그 거리만큼 비운다
+5. 이전 룸 끝의 `RoomExit`(Interaction 레이어 트리거, 1×3×2) `destination`을 새 룸으로, 방향 +1. 출구는 카메라 경계 오른쪽 끝 + 1.3 m(2D 화면 밖)에 두고, 마지막 바닥을 경계 밖 3 m까지 늘린다
 6. 마지막 룸이 바뀌면 출구 포탈을 새 마지막 룸 끝으로 옮기고, 이전 룸에는 `RoomExit`를 둔다
 7. `GameRoot`의 `RunStats.rooms`에 순서대로 추가한다(빠뜨리면 시작할 때 경고)
 8. 배경판을 복사해 룸 중앙 Z 15에 둔다
@@ -149,5 +193,5 @@
 
 ## 남은 일
 - A단계 사용자 플레이 확인 (완료, 커밋 `1d08ed15`)
-- B단계: R1~R7 플레이 확인 → (선택) Stage 4 배치안
+- B단계: R1~R7 플레이 확인. Stage 4 보류. 배치를 손볼 때 출구·입구 바닥 높이 맞추기
 - C단계: 아트, `FacingMarker` 삭제

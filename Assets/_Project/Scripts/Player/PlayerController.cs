@@ -33,6 +33,8 @@ public class PlayerController : MonoBehaviour, IResettable
     public Rigidbody Body => rb;
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
     public Vector2 MoveInput => moveInput;
+    public float BodyRadius => playerBody.Radius;
+    public float StandingY(Vector3 point) => playerBody.StandingY(point);
     // 룸 이동 연출로 걷는 중 (kinematic, 입력 없음)
     public bool IsWalking { get; private set; }
     public Vector3 WalkDirection => walkTarget - rb.position;
@@ -53,6 +55,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private float lastGroundedTime = float.NegativeInfinity;
     private bool isTransitioning;
     private Vector3 walkTarget;
+    private float walkStartTime;
     // 승강 발판이 이번 물리 프레임에 넘긴 속도와, 지난 프레임에 더해 둔 속도
     private Vector3 platformVelocity;
     private Vector3 appliedPlatformVelocity;
@@ -187,20 +190,24 @@ public class PlayerController : MonoBehaviour, IResettable
     public void WalkTo(Vector3 target)
     {
         walkTarget = target;
+        walkStartTime = 0f;
         IsWalking = true;
         UpdateFrozen();
     }
 
-    // 리셋 직후 도착 룸 입구 앞에 놓고 체크포인트까지 걷는다. 카메라가 같은 프레임에 transform을 읽으므로 함께 옮긴다.
-    public void PlaceAndWalk(Vector3 from, Vector3 to)
+    // 리셋 직후 도착 룸 입구 앞(화면 밖)에 놓고 delay초 기다렸다가 체크포인트까지 걷는다. 기다리는 동안도 고정·입력 차단.
+    // 카메라가 같은 프레임에 transform을 읽으므로 함께 옮긴다.
+    public void PlaceAndWalk(Vector3 from, Vector3 to, float delay)
     {
         rb.position = from;
         transform.position = from;
         WalkTo(to);
+        walkStartTime = Time.time + delay;
     }
 
     private void Walk()
     {
+        if (Time.time < walkStartTime) return;
         Vector3 next = Vector3.MoveTowards(rb.position, walkTarget, config.MoveSpeed * Time.fixedDeltaTime);
         rb.MovePosition(next);
         if (next != walkTarget) return;
@@ -375,6 +382,8 @@ public class PlayerController : MonoBehaviour, IResettable
             appliedPlatformVelocity = Vector3.zero;
         }
         rb.isKinematic = frozen;
+        // kinematic MovePosition(룸 이동 걷기)으로 생긴 속도가 풀리는 순간 남아 미끄러지지 않게 한다.
+        if (!frozen) rb.linearVelocity = Vector3.zero;
     }
 
     public void OnReset(ResetScope scope)
