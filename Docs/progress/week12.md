@@ -201,3 +201,25 @@
 - `Game/WorldLit`에 `_WorldTile` 토글(`_WORLD_TILE`) + `_TopEdgeMap` 추가: 월드 좌표 UV(1 m = 타일 1장), 옆면 맨 윗줄 1 m만 윗면 타일, 윗면은 채움 타일. 기존 머티리얼은 토글 꺼짐 = 이전과 같은 코드 경로.
 - 머티리얼 `Materials/ArtTest_Pixel/`(발판 Tile_02/Tile_12, 배경·사다리·나무·바위·덤불은 URP Unlit 컷아웃). `CameraPreset_2D.pixelSize` 6 → 3.
 - 걸린 문제: 1080p에서 2D 30 도트/m vs 타일 32 px/m라 텍셀이 일부 빠짐, 배경 이미지(16 px/m)가 너무 밝고 커서 발판과 경쟁, 벽·바닥이 같은 채움 타일로 이어져 경계가 안 보임, 3D에서 배경 판 아래가 비고 장식 판이 공중에 뜸. 이음새는 없음.
+
+### 시험 2: Nature 타일 + Owlet 플레이어 (2026-11-17)
+- 발판·벽(`M_PX_Ground`): ThirdParty/Nature `tile43.png` 한 장에서 16 px 줄 두 개만 씀. 윗면 띠 = 맨 윗줄(Offset y 2/3), 채움 = 둘째 줄 갈색 흙 + 돌(Offset y 1/3), 둘 다 Tiling (1, 1/3) → 48×16 px = 3 m × 1 m. 남색 바탕 줄은 안 씀. Point, 압축 없음, 밉맵 끔.
+- `Game/WorldLit`: 월드 타일일 때 Tiling·Offset = 텍스처에서 잘라 쓸 영역, `_PixelsPerMeter`(16)로 반복 크기 결정. `_TopEdgeMap`에 Tiling·Offset 추가. 알파 잘라내기 토글 `_AlphaClip`(`_ALPHATEST_ON`)·`_Cutoff`를 모든 패스(그림자·깊이·노멀 포함)에 추가.
+- `CameraPreset_2D.pixelSize` 3 → 6 → 1(사용자 요청: 2D 픽셀화 끔, 시험용).
+- 플레이어: `Player.prefab` `Visual/Sprite`(Quad, 콜라이더 없음, `Player` 레이어, 그림자 양면) + 머티리얼 `M_PX_Owlet`(WorldLit 알파 잘라내기, `Owlet_Monster.png`를 그림 영역 21×26 px로 잘라 키 1.6 m·발 = 캡슐 바닥). `Visual` 캡슐 MeshRenderer와 `FacingMarker`는 끔.
+- 새 스크립트 `Player/PlayerSpriteBillboard`: 판을 카메라 Yaw 쪽으로 세우고 `Visual.forward`가 화면 왼쪽이면 X 스케일을 뒤집음. `viewCamera`는 씬 인스턴스 오버라이드.
+- 실루엣: `PC_Renderer` PlayerSilhouette Render Objects를 Override Mode Material → Shader(`Game/SilhouetteCutout`)로 바꿈. 원래 머티리얼의 `_BaseMap`·`_AlphaClip`·`_Cutoff`를 받아 판의 투명 부분을 자르고 흰색으로 그린다. `M_Silhouette.mat`은 이제 안 씀.
+- 수정(사용자 요청): 판이 카메라를 향하던 방식 → 종이 인형 방식. `Visual/Sprite`는 빈 부모(Y −90°, 그림의 앞 = `Visual` 바라보는 방향)이고, 자식 Quad 7장(`Layer0~6`)을 Z 0.12 m에 걸쳐 겹쳐 두께를 냄. `PlayerFacing`이 `Visual`을 돌리는 대로 3D에서 이동 방향을 따라 돈다. 2D에서는 `Visual`이 ±X라 정면으로 보이고, 왼쪽이면 뒷면(좌우 뒤집힌 그림)이 보인다. 사다리에서만 카메라 쪽으로 세움(`PlayerSpriteBillboard`). `WorldLit`에 `_Cull`(양면) 추가, 뒷면은 노멀을 뒤집어 음영. `M_PX_Owlet._Cull` = Off.
+- 수정(사용자 피드백 "뒤에서 안 보임"): `_Cull` 양면 방식을 빼고, 홀수 판(`Layer1·3·5`)을 Y 180° + X 스케일 −1로 뒤집어 뒷면 그림(좌우 반전)을 따로 그림. `WorldLit`의 `_Cull`·뒷면 노멀 코드는 삭제.
+- 수정: 겹친 판끼리 서로 가려 실루엣이 몸 전체를 하얗게 덮던 문제. `WorldLit` ForwardLit에 스텐실 쓰기(`_StencilRef`, 기본 0) 추가, `M_PX_Owlet._StencilRef` = 1, `SilhouetteCutout`은 스텐실 1인 곳(플레이어가 보이는 곳)을 건너뜀.
+
+### 시험 3: Owlet 애니메이션 준비 (코드만, 2026-11-17)
+- `PlayerSpriteBillboard`: `Visual/Sprite`(SpriteRenderer + Animator) 대상. 카메라 Yaw로 세우고 `SpriteRenderer.flipX`로 좌우.
+- 새 `PlayerAnimatorParams`: Speed(수평 속도, 룸 이동 걷기 중 = `MoveSpeed`, 다른 연출 중 = 0), Grounded(걷는 중엔 true), VelocityY, Climbing. 읽기만 함.
+- `SilhouetteCutout`: 스프라이트 `_MainTex` 알파로 자르고 `unity_SpriteProps` flip 적용, Cull Off.
+- 에디터 작업 안내: `Docs/art-test/animation-guide.md` (시트 표, 가져오기, 오브젝트, 클립, Animator, Render Objects Queue Transparent). 씬·프리팹·에셋은 건드리지 않음.
+
+### 시험 4: Owlet 애니메이션 적용 (2026-11-24)
+- 사람이 안내대로 적용: 클립 5개·`Art/Owlet/Owlet.controller`, `Visual/Sprite` SpriteRenderer + Animator.
+- `PlayerAnimatorParams`: 사다리에 매달려 멈추면 `Owlet_Climb` 첫 프레임(등)에 고정(`animator.speed` 0).
+- 남은 문제: `Owlet.controller` 전환이 Transition Duration 0.25·Can Transition To Self 켬이라 상태가 늦게 바뀜, Jump/Fall 조건이 `Speed`로 들어가 Fall이 안 나옴. 가이드 2-4대로 고친다. 자세한 기록은 `Docs/art-test/pixel-art-test-log.md`.
