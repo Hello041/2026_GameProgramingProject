@@ -1,5 +1,6 @@
-// 가려진 플레이어 실루엣. Render Objects의 Override Mode = Shader로 쓰면 원래 머티리얼·렌더러 값을 그대로 받는다.
-// SpriteRenderer: 스프라이트(_MainTex) 알파로 자르고 flipX를 따른다. WorldLit 판: _AlphaClip이 켜져 있으면 _BaseMap 알파로 자른다.
+// 가려진 플레이어 실루엣. Render Objects의 Override Mode = Material(M_Silhouette)로 쓴다.
+// Shader 모드는 원래 머티리얼(Sprite-Unlit-Default)에 _Cutoff·_SilhouetteColor가 없어 아무것도 그려지지 않았다.
+// SpriteRenderer는 _MainTex·flipX를 렌더러 값으로 넘기므로 Material 모드에서도 스프라이트 모양으로 잘린다.
 Shader "Game/SilhouetteCutout"
 {
     Properties

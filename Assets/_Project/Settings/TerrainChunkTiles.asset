@@ -16,6 +16,7 @@ MonoBehaviour:
   blockMesh: {fileID: 7173512971136745302, guid: f20bc766d1b3366499ccc67d3441b15b, type: 3}
   edgeKeep: 0.7
   rimHeight: 0.25
+  rimStretch: 2
   topDecorations:
   - {fileID: 919132149155446097, guid: 5927bd4952170ec42af30b780f988c5a, type: 3}
   - {fileID: 919132149155446097, guid: 10457cfdf6e60db4ebcdc4cf322da6ff, type: 3}

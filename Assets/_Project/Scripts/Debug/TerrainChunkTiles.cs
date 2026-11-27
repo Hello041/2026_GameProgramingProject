@@ -12,6 +12,8 @@ public class TerrainChunkTiles : ScriptableObject
     [SerializeField] private float edgeKeep = 0.7f;
     [Tooltip("원본 메시 위쪽에서 크기를 유지할 높이(잔디 테두리)")]
     [SerializeField] private float rimHeight = 0.25f;
+    [Tooltip("잔디 테두리를 위아래로 늘리는 배율 (1 = 원래 두께). 바꾸면 덩어리마다 '다시 채우기'")]
+    [SerializeField, Min(1f)] private float rimStretch = 1f;
     [Tooltip("윗면 장식 (콜라이더 없음, 높이 0.2 m 이하만)")]
     [SerializeField] private GameObject[] topDecorations;
     [Tooltip("윗면 1 m 칸마다 장식이 놓일 확률")]
@@ -21,6 +23,7 @@ public class TerrainChunkTiles : ScriptableObject
     public Mesh BlockMesh => blockMesh;
     public float EdgeKeep => edgeKeep;
     public float RimHeight => rimHeight;
+    public float RimStretch => rimStretch;
     public GameObject[] TopDecorations => topDecorations;
     public float DecorationChance => decorationChance;
 }

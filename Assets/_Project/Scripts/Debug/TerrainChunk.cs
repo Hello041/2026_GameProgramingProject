@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 
 // 배치용 큰 지형 덩어리. 피벗 = 윗면 왼쪽 끝(Z 가운데).
 // 폭·높이를 바꾸면 에디터에서 BoxCollider와 겉모습(Body)을 같은 크기로 맞추고 윗면 장식을 다시 놓는다.
-// Body는 Kenney 블록 메시 하나를 9-slice로 늘린 것: 둥근 모서리·잔디 테두리는 원래 크기, 가운데만 늘어나 이음이 없다.
+// Body는 Kenney 블록 메시 하나를 9-slice로 늘린 것: 둥근 모서리는 원래 크기, 잔디 테두리는 rimStretch배 두께, 가운데만 늘어나 이음이 없다.
 // 늘린 메시는 크기별로 Art/Generated에 에셋으로 저장해 같은 크기끼리 같이 쓴다.
 // 결과는 씬에 그대로 저장되고, 코드는 에디터에서만 돈다(빌드·플레이에서는 아무것도 하지 않음).
 [ExecuteAlways]
@@ -89,31 +89,38 @@ public class TerrainChunk : MonoBehaviour
     }
 
     // 원본 블록(바닥 가운데 피벗)을 피벗 = 윗면 왼쪽 끝인 w × h × d 상자로 늘린다.
-    // 가장자리 정점은 가장자리까지의 거리를, 윗줄 정점은 윗면까지의 거리를 유지한다.
+    // 가장자리 정점은 가장자리까지의 거리를, 윗줄(잔디) 정점은 윗면까지의 거리 × rimStretch를 유지한다.
+    // 같은 크기 에셋이 있으면 정점만 다시 써서 참조(씬·프리팹)를 유지한다.
     private Mesh SlicedMesh(int w, int h, float d)
     {
         Mesh src = tiles.BlockMesh;
         string path = $"{MeshFolder}/Chunk_{src.name}_{w}x{h}x{d}.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (mesh != null) return mesh;
 
         Bounds b = src.bounds;
         float keep = tiles.EdgeKeep;
         float rimY = b.max.y - tiles.RimHeight;
+        float stretch = tiles.RimStretch;
+        float rimBottom = Mathf.Min(tiles.RimHeight * stretch, h * 0.5f);
+        stretch = rimBottom / tiles.RimHeight;
         Vector3[] v = src.vertices;
         for (int i = 0; i < v.Length; i++)
         {
             Vector3 p = v[i];
             float x = p.x > keep ? w - (b.max.x - p.x) : p.x < -keep ? p.x - b.min.x : (p.x - b.min.x) / b.size.x * w;
             float z = p.z > keep ? d / 2f - (b.max.z - p.z) : p.z < -keep ? -d / 2f + (p.z - b.min.z) : p.z / b.extents.z * d / 2f;
-            float y = p.y >= rimY - 0.001f ? p.y - b.max.y : -h + (p.y - b.min.y) / (rimY - b.min.y) * (h - tiles.RimHeight);
+            float y = p.y >= rimY - 0.001f ? (p.y - b.max.y) * stretch : -h + (p.y - b.min.y) / (rimY - b.min.y) * (h - rimBottom);
             v[i] = new Vector3(x, y, z);
         }
-        mesh = Instantiate(src);
-        mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (mesh == null)
+        {
+            mesh = Instantiate(src);
+            mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
+            AssetDatabase.CreateAsset(mesh, path);
+        }
         mesh.vertices = v;
         mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, path);
+        EditorUtility.SetDirty(mesh);
         return mesh;
     }
 
