@@ -29,11 +29,12 @@ Assets/_Project/
     Puzzle/      사다리, 스위치, 이동 기믹, 블록, 포탈
     UI/          상태별 패널 전환, 기록 표시
     FX/          차원 전환 연출, 그림자·조명 전환
-    Debug/       개발용 도구 (최종 빌드에서는 동작하지 않음)
+    Debug/       개발용 도구 (최종 빌드에서는 동작하지 않음). 배치 도구 `TerrainChunk`(사용자 요청으로 만든 에디터 전용 도구)
   Settings/      ScriptableObject 설정 에셋, Input Actions
   Prefabs/  Materials/  Shaders/  Textures/  Fonts/
-  Art/           사용하는 외부 모델·텍스처 복사본
-Assets/Kenney/   원본 에셋 (git 제외)
+  Art/           사용하는 외부 모델·텍스처 복사본 (Kenney/Platformer, Kenney/Forest), Owlet 애니메이션
+Assets/Kenney/      Kenney 원본 (git 제외, 참조 금지)
+Assets/ThirdParty/  재배포 금지 에셋 원본 (git 제외, 직접 참조)
 Docs/
   spec.md        기획 명세서
   art-plan.md    아트 적용 계획
@@ -42,7 +43,9 @@ Docs/
 ```
 
 - 이 구조는 역할별 위치만 정한다. 스크립트 이름과 개수는 주차 프롬프트를 따르고, 프롬프트에 이름이 없으면 역할에 맞게 정해 보고서에 적는다. 명세서의 클래스 이름은 역할 설명용이다.
-- 씬·프리팹에서 쓰는 모델·텍스처는 `_Project/Art/`로 복사해 그 복사본을 참조한다(`Assets/Kenney/` 원본을 참조하면 다른 PC에서 Missing).
+- 외부 에셋은 라이선스에 따라 둘로 나눈다.
+  - **Kenney (CC0)**: 쓰는 모델·텍스처만 `_Project/Art/Kenney/`로 복사해 커밋하고 복사본을 참조한다(`Assets/Kenney/` 원본을 참조하면 다른 PC에서 Missing). 복사는 에디터 복사(`AssetDatabase.CopyAsset`)로 해서 새 GUID의 `.meta`를 만든다(원본 `.meta`를 그대로 복사하면 GUID가 겹친다).
+  - **CraftPix 등 재배포 금지 에셋 (예: Tiny Monsters의 Owlet 시트)**: `Assets/ThirdParty/`(git 제외)에 두고 복사하지 않고 **원본을 직접 참조**한다. 다른 PC에서는 같은 경로에 원본을 받아 둬야 한다. 우리가 만든 파일(.anim, .controller, 머티리얼)만 `_Project/`에 커밋한다.
 - 작업 프롬프트는 지시받은 주차 파일만 읽는다.
 - 네임스페이스는 쓰지 않는다. 대신 Unity·패키지 클래스와 같은 이름(`Camera`, `Input`, `Physics`, `Debug` 등)으로 클래스를 만들지 않는다.
 

@@ -7,7 +7,7 @@
 | :--- | :--- | :--- |
 | A | 공통 월드 셰이더·조명 전환, 룸 출구(순간이동), 2D 룸 카메라 경계, 플레이어 방향 | 완료, 사용자 확인 통과. 커밋 `1d08ed15` |
 | B | 데모 레벨 R1~R7(+R8~R9) | Stage 1(R1~R3) 커밋 `86a4d192`, Stage 2(R4~R5) 커밋 `962892a3`, Stage 3(R6~R7) 커밋 `426e653a`. **B단계 Stage 3까지 완료, Stage 4 보류**(출구 포탈은 R7 끝 그대로). R1~R7 사용자 플레이 확인 대기. 룸 이동 연출 다듬기(2026-11-17) 완료 |
-| C | 아트(Kenney), 플레이어 모델, 색 규칙·두께 확정 | 대기 |
+| C | 아트(Kenney), 플레이어 모델, 색 규칙·두께 확정 | 브랜치 `art/kenney-owlet`: Owlet 스프라이트, Kenney 배치용 프리팹·`TerrainChunk` 도구, 견본 룸 L1 완료(2026-11-24). **레벨 배치는 사람이 에디터에서 직접**(아래 "룸 추가 절차") |
 
 ## 다음에 이어 할 일 (2026-11-17)
 1. **R1~R7 플레이 확인**(사용자): Stage 1·2·3 확인 항목. 점프 거리가 빡빡하거나 막히는 곳이 있으면 수치 조정
@@ -179,19 +179,154 @@
 - 2026-11-16: Stage 1 커밋 `86a4d192`. Stage 2(R4~R5) 배치, R3 임시 포탈 → R4 `RoomExit`, 포탈 R5 끝으로 이동. 제단 `Body`(R3~R5)와 Switch_R5 `Visual`을 바닥 위 받침(높이 0.15 m)으로 바꿔 Z 파이팅 해결
 - 2026-11-17: Stage 2 커밋 `962892a3`. Stage 3(R6~R7) 배치, R5 끝 포탈 → R6 `RoomExit`, 포탈 R7 끝으로 이동
 - 2026-11-17: 룸 이동 연출 다듬기(아래 절). 출구를 화면 밖으로, 격자 연출 제거, 카메라 슬라이드 + 걸어 들어오기, 체크포인트 당김, R 게이지 위치 수정
+- 2026-11-24: C단계 시작(브랜치 `art/kenney-owlet`). 아트 결정 = Kenney Platformer + Mini Forest 로우폴리 지형(큰 덩어리 배치) + Owlet 스프라이트. Owlet 적용, Kenney 복사·머티리얼, `TerrainChunk` 도구, `Prefabs/Level/` 프리팹, Demo 비활성·견본 룸 L1, 문서(CLAUDE.md 3절, spec 2.1-7·3.6·3.7) 정리. 레벨 배치는 이후 사람이 직접
 
-## 룸 추가 절차
-1. `Demo` 아래에 빈 오브젝트 `Room_Rn`을 만들고 다른 룸과 200 m 이상 떨어진 X에 둔다. `Room` 컴포넌트를 붙인다
-2. `Room` 값: 순서(앞 룸 + 1), 낙하 높이(가장 낮은 바닥 아래쪽보다 충분히 아래), 카메라 경계(세로 12 m 이상, 가로 약 21 m 이상. 경계 Z 크기는 상관없음)
-3. `Prefabs/Checkpoint`를 룸 자식으로 놓고(입구 바닥 윗면 + 1, 2D로 설 수 있는 곳) `Room.checkpoint`에 연결한다. 카메라 경계 왼쪽 끝 + 1.5 m에 두면 걸어 들어오는 길이가 1.9 m다. 경계 왼쪽 끝에서 체크포인트까지는 충돌 오브젝트 없이 비운다
-4. 발판·벽은 `World` 레이어 큐브(Z 4의 배수, Z 두께 2), 제단·사다리·포탈은 데모 룸에 있는 것을 복사한다(제단은 받침형 `Body`, 그레이박스 제단은 Z 파이팅이 있음). 스위치·문은 데모 룸(R5)에서 복사하고(스위치는 받침형 `Visual`) `movers`·`positionB`를 새로 설정한다
-5. 이전 룸 끝의 `RoomExit`(Interaction 레이어 트리거, 1×3×2) `destination`을 새 룸으로, 방향 +1. 출구는 카메라 경계 오른쪽 끝 + 1.3 m(2D 화면 밖)에 두고, 마지막 바닥을 경계 밖 3 m까지 늘린다
-6. 마지막 룸이 바뀌면 출구 포탈을 새 마지막 룸 끝으로 옮기고, 이전 룸에는 `RoomExit`를 둔다
-7. `GameRoot`의 `RunStats.rooms`에 순서대로 추가한다(빠뜨리면 시작할 때 경고)
-8. 배경판을 복사해 룸 중앙 Z 15에 둔다
-9. 2D 정면 실루엣과 3D 지름길을 확인하고 씬을 저장한다
+## C단계: Kenney 지형 + Owlet (2026-11-24, 브랜치 `art/kenney-owlet`)
 
-## 남은 일
-- A단계 사용자 플레이 확인 (완료, 커밋 `1d08ed15`)
-- B단계: R1~R7 플레이 확인. Stage 4 보류. 배치를 손볼 때 출구·입구 바닥 높이 맞추기
-- C단계: 아트, `FacingMarker` 삭제
+### 가져온 파일
+- `art-test/lowpoly`: `Docs/spec.md`, `Docs/art-plan.md`, `Docs/prompts/week12.md`(색 방침 반영본)
+- `art-test/pixel`: `PlayerAnimatorParams.cs`, `PlayerSpriteBillboard.cs`, `SilhouetteCutout.shader`, `WorldLit.shader`(알파 클립·스텐실·`_WORLD_TILE` 추가), `Art/Owlet/`(.controller, .anim 5개), `Docs/art-test/animation-guide.md`. `Player.prefab`·`PC_Renderer.asset`은 가져오지 않고 MCP로 같은 설정만 맞춤. pixel의 실험용 `SpriteQuad`·`M_PX_Owlet`은 뺌
+
+### 캐릭터
+- `Player.prefab`: `Visual` 캡슐 MeshRenderer 끔, `FacingMarker` 비활성, `Visual/Sprite`(Player 레이어, 로컬 (0, −1, 0), 스케일 1.25): SpriteRenderer(`Sprite-Unlit-Default`, 그림자 끔, `Owlet_Monster_Idle_4_0`) + Animator(`Owlet`) + `PlayerSpriteBillboard` + `PlayerAnimatorParams`. 스프라이트 시트는 `Assets/ThirdParty/TinyMonsters/2 Owlet_Monster/` 원본 참조
+- 씬 Player 인스턴스: `PlayerSpriteBillboard.viewCamera` = Main Camera (오버라이드, 정상)
+- `PC_Renderer`의 실루엣 Render Objects: Queue Transparent, Override Mode Shader(`Game/SilhouetteCutout`), 이름 `PlayerSilhouette`(pixel 브랜치 파일과 같음)
+- 발 위치: 스프라이트 피벗이 아래 끝, 모든 프레임 발이 0번째 줄(달리기만 1 px 들썩임). 플레이 측정 바닥 윗면 0.000 = 캡슐 아래 0.000 = 스프라이트 아래 0.000 → Y 보정 없음
+
+### 에셋·머티리얼
+- Kenney 복사(`AssetDatabase.CopyAsset`, 새 GUID): `Art/Kenney/Platformer/`(block-grass-large·long·기본, button-square, crate-strong, flowers·flowers-tall, plant, stones, grass, mushrooms, tree, tree-pine + `Textures/colormap.png`), `Art/Kenney/Forest/`(rocks-high·low·ramp, platform, ladder, flag, tree, tree-high, patch-grass, plant, stones, tent, fence + `Textures/colormap.png`). FBX 머티리얼은 키트별 머티리얼로 리맵, 콜라이더 생성 끔
+- `Materials/Kenney/`(모두 `Game/WorldLit`): `M_Kenney_Platformer`, `M_Kenney_Forest`(원래 색), 역할 색 곱하기 `M_K_Mover_Grass`·`M_K_Mover_Rock`(주황빛 빨강), `M_K_Pushable`(밝은 주황), `M_K_Altar`(황금), `M_K_Switch_A`·`B`(붉은 계열 / 밝게), `M_K_Portal`(흰색 1.6배), `M_K_Ladder`(원래 색, 지금은 안 씀)
+
+### 배치 도구 `TerrainChunk` (`Scripts/Debug/TerrainChunk.cs`, `TerrainChunkTiles.cs`, `Settings/TerrainChunkTiles.asset`)
+- 피벗 = **윗면 왼쪽 끝, Z 가운데**. `Width`·`Height`(1 m 단위)를 바꾸면 루트 World `BoxCollider`(Width × Height × 2)와 겉모습 `Body`(단위 큐브, 콜라이더 없음)를 같은 크기로 맞추고 `Decorations` 아래 윗면 장식을 다시 놓는다. 외곽 = 콜라이더
+- **겉모습 = Kenney `block-grass-large` 메시 하나를 9-slice로 늘림**(사용자 요청). 원본에서 |X|·|Z| > `edgeKeep`(0.7)인 정점은 가장자리까지 거리를 유지(둥근 모서리·잔디 턱), 위쪽 `rimHeight`(0.25 m)는 윗면까지 거리를 유지(잔디 테두리), 나머지만 늘린다. 외곽 = 콜라이더. 머티리얼은 `M_Kenney_Platformer`(원래 팔레트 색)
+  - 늘린 메시는 크기별 에셋 `Art/Generated/Chunk_block-grass-large_{W}x{H}x2.asset`으로 저장해 같은 크기끼리 공유(프리팹에서도 참조 가능). 원본 FBX는 Read/Write 켬
+  - 바뀐 과정: ① Kenney 블록·돌을 타일처럼 채움 → 2 m마다 이음 자국 ② 상자 하나 + 월드 타일 셰이더 → 이음은 없지만 모서리가 사라짐 ③ 9-slice(현재)
+  - 2D에서 잔디 턱이 양 끝에 4 cm 튀어나와 보이고(콜라이더 안), 옆면은 Kenney 그라데이션이 높이만큼 늘어난다
+- 셰이더 변경(②에서 추가, 지금은 안 씀, 기본값이면 영향 없음): `_TopEdgeHeight`(윗줄 두께, 기본 1 = pixel 브랜치와 같음), `_TopEdgeOnTop`(켜면 윗면도 윗줄 텍스처)
+- 옵션: `Fill To Room Bottom`(소속 룸 카메라 경계 아래 끝까지, 위아래로 옮기면 따라 바뀜), `Top Decoration`(높이 0.2 m 이하 풀·꽃·돌 조각, 콜라이더 없음), `Seed`(장식 배치)
+- 덩어리 프리팹은 장식 없이 저장돼 있고, 씬에 놓으면 장식이 인스턴스 추가 오브젝트로 채워진다(프리팹 연결 유지). 장식이 프리팹에 저장된 덩어리만 크기를 바꿀 때 자동 Unpack
+- 미사용으로 남은 에셋(삭제 권한이 막혀 남김, 사람이 지워도 됨): `Materials/Kenney/M_K_Mover_Grass.mat`·`M_K_Mover_Rock.mat`·`M_K_Chunk.mat`·`M_K_Chunk_Mover.mat`
+- 모든 코드가 `#if UNITY_EDITOR` 안이라 플레이·빌드에서는 아무것도 하지 않고, 채운 결과는 씬에 저장된다. 우클릭 메뉴 `다시 채우기`는 강제로 다시 채움(타일 에셋 값을 바꾼 뒤 등)
+- 프리팹 인스턴스에서 크기를 바꾸면 그 덩어리만 자동으로 Unpack한다(덩어리 프리팹은 시작점). Room 프리팹 인스턴스 안에 추가한 덩어리도 된다
+- CLAUDE.md 6절 "에디터 확장은 사람이 요청할 때만"의 예외로, 사용자 승인을 받아 만듦
+
+### 프리팹 (`Prefabs/Level/`)
+| 프리팹 | 내용 |
+| :--- | :--- |
+| `TerrainChunk` (8×4), `Chunk_2x2`·`4x2`·`8x2`·`12x4`·`12x6` | 지형 덩어리. 놓은 뒤 크기를 바꿔도 됨 |
+| `Mover` | `TerrainChunk`(4×1, 장식 없음) + `M_K_Mover` = 흑백 팔레트(`Textures/colormap_gray.png`, 에디터에서 원본을 흑백으로 바꿔 만듦) × 주황빛 빨강 + Rigidbody(kinematic) + `TriggeredMover`(Door_R5 값 복사, `positionB`는 새로 설정). 문·승강·Z 이동 모두 크기만 바꿔 씀 |
+| `Altar` | 루트 Interaction 트리거 2.2×1×2 + `DimensionAltar`, 자식 `Body`(World, 받침 2.2×0.15×2, forest `rocks-low`를 납작하게 + 황금) |
+| `Switch` | 루트 Interaction 트리거 + `PuzzleSwitch`(movers 비움, A/B = `M_K_Switch_A/B`), `Visual`(World 받침 1.5×0.15×1.8, `button-square`) |
+| `Ladder_4` | 트리거 1.2×5×2, `Visual`에 forest `ladder` 4개(판 두께 0.1, Z +0.95), `ClimbTop` 2.4. 다른 높이는 트리거·`ClimbTop`·가로대 수를 바꿔 씀 |
+| `PushableBlock` | 기존 `Prefabs/PushableBlock`과 같은 판정, `Visual`에 `crate-strong`(2×1.5×2) + 밝은 주황 |
+| `ExitPortal` | 트리거 1×2×2(중심 피벗), forest `flag` 3배 + `M_K_Portal` |
+| `RoomExit` | Interaction 트리거 1×3×2, `destination` 비움 |
+| `Room` | `Room`(순서 0, 낙하 −6, 경계 중심 (12, 4) 크기 24×12) + 중첩 `Checkpoint`(로컬 (1.5, 1, 0)) 연결 |
+| `Deco/Deco_*` | 배경 장식 11종(나무·소나무·둥근 나무·텐트·울타리·돌기둥·돌·풀·꽃·버섯), 3배 크기, 콜라이더·그림자 없음 |
+
+- 체크포인트는 기존 `Prefabs/Checkpoint` 그대로(Room 프리팹 안에 들어 있음)
+- `Switch` 수정: `button-square`는 자식 메시(버튼)가 있어 받침 위로 0.15 m 튀어나왔다 → 자식 포함 범위로 1.5×0.15×1.8에 다시 맞춤. 받침은 원래 색, 버튼(자식)이 `M_K_Switch_A/B`로 바뀐다(`PuzzleSwitch.visual` = 버튼)
+
+### Kenney 전체 에셋 프리팹 (`Prefabs/Level/Kenney/`, 사용자 요청)
+- 두 키트 FBX 전부 복사: `Art/Kenney/Platformer/` 153개, `Art/Kenney/Forest/` 22개(키트 머티리얼 리맵, 콜라이더 생성 끔)
+- 모델마다 프리팹 하나(모델 프리팹 Variant, 크기 원래대로). 키트별 두 폴더:
+  - `Solid/` 40개: World 레이어 + 모델 범위(자식 포함)에 딱 맞춘 BoxCollider. 상자 모양만: `block-*`(경사·곡선·육각·모서리·오버행 제외), crate류, barrel, brick, chest, platform, platform-fortified, spike-block류, pipe, building-platform, bridge, rocks-high, rocks-low
+  - `Deco/` 135개: 콜라이더 없음. 경사·곡선 블록, 식물·나무, 울타리, 아이템(코인·열쇠·하트 등), 함정·스프링·레버·문, 캐릭터 등. **기능 없는 겉모습만**
+- 쓰는 규칙
+  - `Deco/`는 명세 2.3대로 플레이 깊이 밖(가장 뒤 오브젝트 Z + 10 이상)에만. 플레이 깊이 안에 두면 2D에서 밟힐 것처럼 보이는데 밟히지 않는다
+  - `Solid/`는 플레이 깊이 안에 둘 수 있지만 Z 두께가 모델 크기(대부분 1 m 이하)라 명세의 "발판·벽 Z 두께 2 m"와 다르다. 3D 경로 설계에 영향 → 길을 막거나 받치는 용도면 `TerrainChunk`를 쓰고, `Solid/`는 작은 장애물·소품 용도로. 점검 항목 2번에서 예외로 표시한다
+  - 크기를 바꾸면 찌그러지므로 스케일은 균일하게(예: 2배)만, 콜라이더도 같이 커진다
+- 원본에 있는 `Textures/variation-a.png`(platformer 다른 색 팔레트)는 가져오지 않음
+
+### 씬
+- `Demo`(R1~R7) 부모째 비활성(지우지 않음). 새 부모 `Levels`
+- `Levels/Room_L1`(Room 프리팹, X 4000, 순서 1, 경계 중심 (4012, 4) 24×12, 낙하 −6): 체크포인트 (4001.5, 1, 0), `Ground_A`(4000, 윗면 0, 폭 10, 화면 아래까지), 3 m 틈, `Ground_B`(4013, 윗면 1.5, 폭 14, 화면 아래까지 → 경계 밖 3 m), `Back_C`(4005, 윗면 3, Z +4, 4×2 — 3D 깊이 예시), `ExitPortal`(4021.5, 2.5, 0), 배경 나무 4그루(Z 16~19), 배경판(Z 25)
+- `RunStats.rooms` = [L1], Player 시작 위치 (4001.5, 1, 0) → 아래 "시작 튜토리얼"로 바뀜
+- 확인(MCP 플레이): 2D에서 Owlet이 L1 바닥에 서고 덩어리·포탈·배경이 보임, 3D 전환 후 스프라이트가 카메라를 향하고 덩어리 Z 두께와 Back_C(Z +4)가 보임. 콘솔 오류 없음
+- 견본 확인 중 배경 돌기둥(`Deco_Rocks`)이 2D에서 바닥 돌과 똑같아 보여 틈 위의 발판처럼 읽혀 L1에서 뺌. **돌·바위 장식은 2D에서 덩어리와 겹쳐 보이는 위치에 두지 않는다**
+
+### 시작 튜토리얼 L1~L3 (2026-11-24, 사용자 요청으로 MCP 배치)
+모든 바닥 윗면 0(룸 사이 출구·입구 높이 같음), 경계 세로 Y −2 ~ 10, 낙하 −6, 체크포인트 = 경계 왼쪽 끝 + 1.5, 출구 = 경계 오른쪽 끝 + 1.3, 마지막 바닥은 경계 밖 3 m까지. 배경 나무 4그루(Z 16~19) + 배경판(Z 25)
+
+| 룸 | 배울 것 | 배치 (X는 왼쪽 끝, Y는 윗면) |
+| :--- | :--- | :--- |
+| `Room_L1` (X 4000, 순서 1, 경계 4000~4024) | 이동·점프 | A(4000, 0, 폭 9) + 소품 `crate-strong`(4006) → 틈 2 → B(4011, 1, 폭 4) → C(4015, 2.5, 폭 4, 단차 1.5) → 틈 3 → D(4022, 0, 폭 5) → `RoomExit` 4025.3 → L2 |
+| `Room_L2` (X 4200, 순서 2, 경계 4200~4226) | 착시 다리 | A(4200, 0, 폭 8, Z 0) → Z 0 틈 8 m(점프 불가) → `Bridge_Back`(4207, 0, 폭 10, 두께 1, **Z +4**)가 2D에서 틈을 이어 줌 → B(4216, 0, 폭 13) → `RoomExit` 4227.3 → L3 |
+| `Room_L3` (X 4400, 순서 3, 경계 4400~4428) | 차원 전환 | A(4400, 0, 폭 10) + `Altar_Entry`(4405, Z 0) → `Wall`(4410, 윗면 4, 폭 1, Z 0) → 3D로 `Back_Path`(4404, 0, 폭 12, 두께 1, **Z +4**, Z 틈 2 m 점프)를 따라 벽 뒤로 → B(4411, 0, 폭 20)의 `Altar_Exit`(4415, Z 0)에서 2D → `ExitPortal`(4424, 1) |
+
+- `RunStats.rooms` = [L1, L2, L3]
+- 확인(MCP): L1 2D 화면, L2 틈 위(x 4212)에서 2D로 착시 다리 위에 섬(발 높이 0), L1→L2→L3 룸 출구 이동·슬라이드·걸어 들어오기, 현재 룸 전환. L3 3D 우회 후 출구 제단 도착은 사용자 플레이 중 화면에서 확인
+- 제단이 2D에서 잘 안 보여(forest 돌 색 × 황금 = 어두운 갈색) `M_K_Altar`를 흑백 forest 팔레트(`Art/Kenney/Forest/Textures/colormap_gray.png`) × 밝은 황금(1.5, 1.25, 0.35)으로 바꿈
+- L1 상자 `Crate`: 0.6 m가 너무 작아 구분이 안 돼(사용자 피드백) 스케일 2.5 → 1.5 × 1.5 × 1.5 m(플레이어 1.6 m 정도, 단차 기준 1.5 m 이하라 점프로 오름)
+- **플레이어 픽셀화 제외**(사용자 결정): `PC_Renderer` Opaque·Transparent Layer Mask에서 `Player` 뺌, Render Objects `PlayerSprite`(이벤트 After Post Processing + 1 = 601, Transparent, `Player` 레이어) 추가, `PlayerSilhouette` 이벤트도 601. 도트 필터(`PixelGrid`, 600) 뒤에 그려져 2D에서도 원래 스프라이트 해상도. 3D에서 벽 뒤로 가면 가려지는 것 확인(깊이 검사 유지). 전환 격자가 덮는 동안에도 플레이어는 또렷하게 보인다
+- **발견한 문제(이번 변경 전부터)**: 플레이어 실루엣(`PlayerSilhouette` + `Game/SilhouetteCutout`)이 보이지 않는다. 벽 뒤에 완전히 숨겨도, 이벤트를 원래(After Opaques)로 돌려도, 깊이 검사를 Always로 바꿔도 아무것도 그려지지 않음. pixel 브랜치 기록에도 동작 확인은 없음. 설정은 Greater·601로 되돌려 둠. 원인 조사는 사용자 결정 대기
+- **Owlet 점프·낙하 애니메이션 수정**(2026-11-25, 사용자가 추가한 클립이 부자연스러움): `Owlet.controller` Any State 전환을 MCP로 고침
+  - Fall 조건 `Speed Less -0.1`(수평 속도라 절대 참이 안 됨) → `VelocityY Less -0.1`
+  - Jump 조건 `VelocityY Less 0.1`(꼭대기·낙하 중에도 참) → `VelocityY Greater 0.1`
+  - 모든 전환 `Can Transition To Self` 끔(켜져 있으면 조건이 참인 동안 매 프레임 첫 프레임부터 다시 시작해 멈춰 보임. Idle·Run도 같은 문제), 전환 시간 0.25 → 0(스프라이트는 섞이지 않아 지연만 생김)
+  - 확인: 위로 10 m/s를 주면 Jump → 꼭대기에서 Fall → 착지 Idle 순서
+- 남은 생각: L2에는 제단이 없어 "뒤쪽 깊이였다"는 걸 3D로 확인할 수 없다. 필요하면 다리 앞뒤에 제단 2개를 두는 안
+
+## 룸 추가 절차 (사람이 에디터에서, 프리팹으로)
+0. **처음 한 번: 그리드 스냅 설정** (Unity 6은 메뉴가 아니라 씬 뷰 상단 툴바). 격자 아이콘 옆 ▼에서 Grid Plane Z·Size 1, 격자+자석 아이콘(Grid Snapping) 켜기, 자석 옆 ▼에서 Move 1. 핸들 방향은 Global. 툴바가 안 보이면 씬 뷰에서 `` ` `` 키 → Grid and Snap 체크. (2026-11-24 설정 완료 확인) Z는 4의 배수만 쓰므로 Z는 인스펙터 Position Z에 직접 입력한다(-4, 0, 4)
+1. `Prefabs/Level/Room`을 `Levels` 아래로 끌어다 놓고 이름을 `Room_Ln`으로 바꾼다. 다른 룸과 200 m 이상 떨어진 X(예: L1 4000, L2 4200 …), Y 0, Z 0에 둔다
+2. `Room` 값: 순서(앞 룸 + 1), 낙하 높이(가장 낮은 바닥 아래쪽보다 충분히 아래, 기본 −6), **카메라 경계는 월드 좌표라 룸을 옮겨도 따라오지 않는다**: 중심 X = 룸 X + 경계 폭/2, 세로 Y −2 ~ 10이면 중심 Y 4·크기 Y 12, 가로 약 21 m 이상
+3. 체크포인트(Room 프리팹 안)는 카메라 경계 왼쪽 끝 + 1.5 m, 입구 바닥 윗면 + 1에 둔다. 경계 왼쪽 끝 ~ 체크포인트는 충돌 오브젝트 없이 비운다
+4. 지형: `TerrainChunk`·`Chunk_*`를 룸 자식으로 놓는다. 위치 X = 왼쪽 끝, Y = 윗면 높이, Z = 0 / ±4 / ±8. 폭·높이는 인스펙터에서 바꾼다. 바닥 덩어리는 `Fill To Room Bottom`을 켠다. 덩어리끼리 `Seed`를 다르게 주면 윗면 장식 배치가 달라진다
+5. 기믹: `Altar`·`Switch`·`Mover`·`Ladder_4`·`PushableBlock`을 놓는다. `Altar`·`Switch`는 바닥 윗면 높이에 루트를 둔다. 스위치 `movers`에 대상 `Mover`를 넣고, `Mover`의 `positionB`(월드 위치)·시간을 정한다. 사다리 아래 끝은 발판에 닿게, `ClimbTop`은 위 발판 윗면 + 0.9
+6. 이전 룸 끝에 `Prefabs/Level/RoomExit`를 놓고 `destination` = 새 룸, 방향 +1. 위치는 이전 룸 카메라 경계 오른쪽 끝 + 1.3 m, 마지막 바닥을 경계 밖 3 m까지 늘린다. 출구 Y의 바닥 높이와 새 룸 입구 바닥 높이를 맞춘다
+7. 마지막 룸이 바뀌면 `ExitPortal`을 새 마지막 룸 끝으로 옮기고, 이전 룸에는 `RoomExit`를 둔다
+8. `GameRoot`의 `RunStats.rooms`에 순서대로 추가한다(빠뜨리면 시작할 때 경고)
+9. 배경: `Deco/Deco_*`를 Z 14 이상(그 룸의 가장 뒤 오브젝트 Z + 10 이상)에, 배경판을 Z 25 근처에 둔다. 콜라이더 없는 장식만
+10. 씬을 저장하고 "Ln 점검해 줘"라고 요청한다
+
+## "Rn 점검해 줘" — MCP로 확인할 항목
+에이전트는 아래를 읽기만 하고(고치지 않음), 항목별 통과/문제와 오브젝트 이름·값을 표로 보고한다. 고칠지는 사람이 정한다.
+
+| # | 항목 | 확인 방법 · 기준 |
+| :--- | :--- | :--- |
+| 1 | Z 배치 | 룸 안 모든 World·Interaction 오브젝트(체크포인트·룸 출구 제외) 위치 Z가 4의 배수. 배치 범위 기본 −4 ~ +4, 최대 −8 ~ +8 |
+| 2 | 두께 | World `BoxCollider`의 월드 Z 크기가 2 m(제단 `Body` 2, 스위치 받침 1.8, 사다리 판은 콜라이더 없음). `Kenney/Solid` 소품은 예외로 따로 표시(모델 두께). 루트 스케일이 균일하지 않은 모델이 없는지(찌그러짐) |
+| 3 | 겉모습 = 콜라이더 | `TerrainChunk`의 `Body` 크기·위치 = `BoxCollider` 크기·중심(다시 안 채워진 덩어리 없음), 모델 자식에 콜라이더가 없는지, 기믹 모델 범위가 콜라이더와 ±0.05 m 안에서 맞는지 |
+| 4 | 점프 기준 | 같은 2D 경로(X·Y)에서 건너는 틈 ≤ 3 m, 오르는 단차 ≤ 1.5 m. 막을 곳은 틈 ≥ 5 m 또는 높이 ≥ 2.5 m. 3D 지름길: 깊이가 다른 발판 사이 Z 틈(4 m 간격 → 실제 2 m)과 X 틈을 대각선으로 계산해 의도하지 않게 닿는 곳 |
+| 5 | 안전 구역 | 체크포인트 중심 X ±1.5 m, 윗면부터 높이 2.5 m(Z 전체)에 `Mover` 경로(A ~ B)·`PushableBlock` 이동 범위가 들어오지 않음 |
+| 6 | 입구 비움 | 카메라 경계 왼쪽 끝 ~ 체크포인트 X 사이에 World 콜라이더가 없음(바닥 윗면 아래는 허용) |
+| 7 | 출구 앞 비움·위치 | `RoomExit` X = 경계 오른쪽 끝 + 1.3 m(±0.2), 마지막 바닥이 경계 밖 3 m까지, 출구 높이 구간(1×3)에 막는 벽 없음. 출구 바닥 윗면 = 다음 룸 입구 바닥 윗면 |
+| 8 | 룸 등록·순서 | `RunStats.rooms`에 들어 있고, 목록 순서 = `Room.order` 오름차순 = 출구로 이어지는 순서. 체크포인트 연결, 낙하 높이 < 가장 낮은 바닥 아래쪽 |
+| 9 | 출구 연결 | 이전 룸 `RoomExit.destination` = 이 룸, 이 룸 `RoomExit.destination` = 다음 룸(마지막 룸이면 `ExitPortal`만), 방향 +1 |
+| 10 | 2D 실루엣 | 2D 시작 상태 스크린샷(정면)과 X·Y 겹침 계산으로: 의도하지 않은 착시 다리·막힌 길, 2D에서 밟히는 스위치, 너무 일찍 닿는 포탈, 앞 깊이에 가려지는 제단·스위치·포탈, 제단과 사다리·스위치의 2D 겹침, 사다리와 겹치는 충돌 오브젝트, 덩어리처럼 보이는 배경 장식(돌·바위) |
+| 11 | 기타 규칙 | 3D 구간에 출구 제단 1개 이상, 제단·블록이 `Mover` 위에 없음, 승강 경로 위 비움, 장식(`Deco/`, `Kenney/*/Deco/`)에 콜라이더 없음·Z가 가장 뒤 오브젝트 + 10 이상, 레이어(World/Interaction) |
+| 12 | 저장 | 씬이 저장됐는지, 콘솔에 미등록 룸·참조 누락 경고가 없는지 |
+
+## 남은 일 (2026-11-27 정리)
+
+### 사람이 할 작업
+1. 미사용 머티리얼 삭제: `Materials/Kenney/M_K_Mover_Grass.mat`·`M_K_Mover_Rock.mat`·`M_K_Chunk.mat`·`M_K_Chunk_Mover.mat`
+2. 다른 PC에서는 `Assets/ThirdParty/TinyMonsters/`를 같은 경로에 받아 둔다(없으면 Owlet Missing)
+3. 튜토리얼 L1~L3 플레이 확인(점프 거리·난이도, L3 3D 우회 → 출구 제단)
+
+### C단계 작업
+| 항목 | 상태 | 할 일 |
+| :--- | :--- | :--- |
+| 데모 전체 아트 | L1~L3만 | L4~ 배치(위 "룸 추가 절차"), 룸마다 "Ln 점검". R4~R7 퍼즐(3D 우회, 스위치 문, 승강 착시, Z 이동)을 L 시리즈로 옮기면 데모 7룸 |
+| 배경 색 | 원래 색 | 명세 3.6 "푸른 저채도 배경"에 맞추기(안개·색 곱하기 검토) |
+| 플레이어 실루엣 | 그려지지 않음 | C단계 완료 기준·회귀 16번. 원인 조사 여부 결정 |
+| `FacingMarker` | 비활성 | 배치 확정 뒤 삭제 |
+| 제단·포탈 겉모습 | 임시 | 확정 또는 교체 |
+| 높은 덩어리 옆면 | 미확인 | 그라데이션이 길게 늘어나는 것이 괜찮은지 |
+| 이동 오브젝트 화살표 문양 | 없음 | 넣을지, 명세에서 뺄지 |
+
+### 명세 정리 (C-4)
+- 6장 "색 규칙 세부"(스위치·포탈 색) 제안·확정 후 3.6에 반영, "얇은 요소 두께 규칙"(사다리 판 0.1 m 등) 3.6으로 옮김
+- 5장 로드맵 12주차 상태 갱신("A 구현" → B·C 진행 상황)
+
+### 결정 대기
+1. 실루엣 원인 조사 여부
+2. L2 착시 다리 앞뒤 제단 2개 추가 여부(3D로 깊이 확인)
+3. R 시리즈(`Demo`, 비활성) 유지 여부. 유지하면 R1~R7 플레이 확인, R2 얇은 판자 단서, R3 3D 막음 구성, 출구·입구 바닥 높이 차(R1→R2, R2→R3, R4→R5)가 남음
+4. Stage 4(R8~R9) 계속 보류 여부
+5. `DimensionTransitionConfig.asset` 격자 16·격자선 0.3(사용자 조정) ↔ 명세 30 px·0.35: 명세를 고칠지 값을 되돌릴지
+
+### 알려진 연출 문제
+- 슬라이드 시작 때 경계 밖 빈 배경이 잠깐 보임, 3D에서 넘어오면 원근 → 직교가 가림 없이 바뀜

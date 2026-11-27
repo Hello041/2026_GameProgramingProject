@@ -8,6 +8,19 @@ Shader "Game/WorldLit"
     {
         [MainTexture] _BaseMap("Base Map (Palette)", 2D) = "white" {}
         [MainColor] _BaseColor("Color (Multiply)", Color) = (1, 1, 1, 1)
+        // 켜면 UV 대신 월드 좌표로 찍고, 오브젝트 맨 윗줄 _TopEdgeHeight만 _TopEdgeMap을 쓴다(_BaseMap은 안쪽 채움).
+        // 이때 Tiling·Offset은 텍스처에서 잘라 쓸 영역(UV 크기·시작), 영역은 _PixelsPerMeter 기준으로 반복된다.
+        [Toggle(_WORLD_TILE)] _WorldTile("World Tile (Top Edge + Fill)", Float) = 0
+        _TopEdgeMap("Top Edge Tile", 2D) = "white" {}
+        _PixelsPerMeter("World Tile Pixels Per Meter", Float) = 16
+        _TopEdgeHeight("World Tile Top Edge Height (m)", Float) = 1
+        // 켜면 윗면도 _TopEdgeMap으로 칠한다(지형 덩어리의 잔디 윗면). 끄면 윗면은 _BaseMap(픽셀 타일셋 시험용).
+        [ToggleUI] _TopEdgeOnTop("World Tile Top Face Uses Top Edge", Float) = 0
+        // 판 그림(플레이어 스프라이트 등)의 투명한 부분을 모든 패스(그림자·깊이 포함)에서 잘라낸다.
+        [Toggle(_ALPHATEST_ON)] _AlphaClip("Alpha Clip", Float) = 0
+        _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5
+        // 보이는 픽셀에 쓰는 스텐실 값. 플레이어 = 1이면 실루엣(SilhouetteCutout)이 자기 몸에 가린 곳엔 안 그려진다.
+        [IntRange] _StencilRef("Stencil Ref", Range(0, 255)) = 0
         // TODO(13주차): 가림 오브젝트 디더 투명화
         _DitherFade("Dither Fade", Range(0, 1)) = 0
     }
@@ -21,18 +34,34 @@ Shader "Game/WorldLit"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
+            float4 _BaseMap_TexelSize;
+            float4 _TopEdgeMap_ST;
+            float4 _TopEdgeMap_TexelSize;
+            float _PixelsPerMeter;
+            float _TopEdgeHeight;
+            half _TopEdgeOnTop;
+            half _Cutoff;
             half4 _BaseColor;
             half _DitherFade;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_TopEdgeMap);
+
+        void ClipAlpha(float2 uv)
+        {
+            #if defined(_ALPHATEST_ON)
+            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
+            #endif
+        }
         ENDHLSL
 
         Pass
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            Stencil { Ref [_StencilRef] Comp Always Pass Replace }
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -42,6 +71,8 @@ Shader "Game/WorldLit"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
             #pragma multi_compile_fog
+            #pragma shader_feature_local_fragment _WORLD_TILE
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
@@ -76,9 +107,32 @@ Shader "Game/WorldLit"
                 return output;
             }
 
+            // rect.xy = 영역의 UV 크기, rect.zw = 시작 UV. 영역 픽셀 크기 / _PixelsPerMeter 미터마다 반복.
+            float2 TileRect(float2 worldUV, float4 rect, float4 texel)
+            {
+                float2 sizeMeters = rect.xy * texel.zw / _PixelsPerMeter;
+                return rect.zw + frac(worldUV / sizeMeters) * rect.xy;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipAlpha(input.uv);
+                #if defined(_WORLD_TILE)
+                // shortcut: 회전 없는 상자만 가정(윗면 = 오브젝트 원점 + 높이 절반), 회전 오브젝트가 생기면 바꾼다.
+                float topY = TransformObjectToWorld(float3(0, 0.5, 0)).y;
+                float3 n = abs(input.normalWS);
+                float3 p = input.positionWS;
+                bool topFace = n.y > 0.5;
+                float2 tileUV = topFace ? p.xz : float2(n.x > 0.5 ? p.z : p.x, p.y - topY);
+                // 잘라 쓴 영역 경계에서 frac이 끊겨 밉맵이 튀지 않게 LOD 0으로 읽는다.
+                bool topEdge = topFace ? _TopEdgeOnTop > 0.5 : p.y > topY - _TopEdgeHeight;
+                half3 tex = topEdge
+                    ? SAMPLE_TEXTURE2D_LOD(_TopEdgeMap, sampler_BaseMap, TileRect(tileUV, _TopEdgeMap_ST, _TopEdgeMap_TexelSize), 0).rgb
+                    : SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, TileRect(tileUV, _BaseMap_ST, _BaseMap_TexelSize), 0).rgb;
+                half3 albedo = tex * _BaseColor.rgb;
+                #else
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                #endif
                 // 발밑 그림자(DBuffer 데칼)는 3D에서만 켜지므로 조명과 무관하게 바탕색에 바로 입힌다.
                 #if defined(_DBUFFER)
                 ApplyDecalToBaseColor(input.positionCS, albedo);
@@ -110,6 +164,7 @@ Shader "Game/WorldLit"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
@@ -117,7 +172,13 @@ Shader "Game/WorldLit"
             float3 _LightDirection;
             float3 _LightPosition;
 
-            float4 Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL) : SV_POSITION
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 uv : TEXCOORD0)
             {
                 float3 positionWS = TransformObjectToWorld(positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(normalOS);
@@ -132,10 +193,17 @@ Shader "Game/WorldLit"
                 #else
                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
-                return positionCS;
+                Varyings output;
+                output.positionCS = positionCS;
+                output.uv = TRANSFORM_TEX(uv, _BaseMap);
+                return output;
             }
 
-            half4 Frag() : SV_Target { return 0; }
+            half4 Frag(Varyings input) : SV_Target
+            {
+                ClipAlpha(input.uv);
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -150,12 +218,27 @@ Shader "Game/WorldLit"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            float4 Vert(float4 positionOS : POSITION) : SV_POSITION
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+
+            struct Varyings
             {
-                return TransformObjectToHClip(positionOS.xyz);
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings Vert(float4 positionOS : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings output;
+                output.positionCS = TransformObjectToHClip(positionOS.xyz);
+                output.uv = TRANSFORM_TEX(uv, _BaseMap);
+                return output;
             }
 
-            half Frag() : SV_Target { return 0; }
+            half Frag(Varyings input) : SV_Target
+            {
+                ClipAlpha(input.uv);
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -170,22 +253,27 @@ Shader "Game/WorldLit"
             #pragma vertex Vert
             #pragma fragment Frag
 
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
             };
 
-            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL)
+            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 uv : TEXCOORD0)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(positionOS.xyz);
                 output.normalWS = TransformObjectToWorldNormal(normalOS);
+                output.uv = TRANSFORM_TEX(uv, _BaseMap);
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipAlpha(input.uv);
                 return half4(NormalizeNormalPerPixel(input.normalWS), 0);
             }
             ENDHLSL

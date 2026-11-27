@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 217b59551955145429efb52e55dd5335, type: 3}
+  m_Name: TerrainChunkTiles
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainChunkTiles
+  depth: 2
+  blockMesh: {fileID: 7173512971136745302, guid: f20bc766d1b3366499ccc67d3441b15b, type: 3}
+  edgeKeep: 0.7
+  rimHeight: 0.25
+  topDecorations:
+  - {fileID: 919132149155446097, guid: 5927bd4952170ec42af30b780f988c5a, type: 3}
+  - {fileID: 919132149155446097, guid: 10457cfdf6e60db4ebcdc4cf322da6ff, type: 3}
+  - {fileID: 919132149155446097, guid: 2e0c9e541fcd5814b9cbfd3faf7cf508, type: 3}
+  - {fileID: 919132149155446097, guid: cea342bc3eaf53443b8590dabf3acd4b, type: 3}
+  - {fileID: 919132149155446097, guid: 2116e2ad78ef4cc4dacb056b15328c8d, type: 3}
+  decorationChance: 0.25
