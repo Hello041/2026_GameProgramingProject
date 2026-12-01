@@ -159,16 +159,15 @@ public class GameRoot : MonoBehaviour
     {
         if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
         Room room = exit.Destination;
-        float enterY = player.Position.y;
         runStats.MoveToRoom(room);
         ResetAll(ResetScope.Respawn);
         cameraController.SlideIn(exit.Direction);
         if (!room.HasCameraBounds) return;
 
         // 넘어온 쪽 카메라 경계 바로 밖(2D 화면 밖)에서 출발한다. 걷는 길이는 체크포인트 위치로 정한다.
-        // 출구에 닿은 높이 그대로 걸어 들어온다. 도착 룸 바닥보다 낮으면 바닥에 묻히지 않게 선 높이로 올린다.
+        // 출구와 입구 바닥 높이가 달라도 공중에 뜨지 않게 도착 룸 체크포인트 아래 바닥 높이로 걸어 들어온다.
         Vector3 to = room.Checkpoint.transform.position;
-        to.y = Mathf.Max(enterY, player.StandingY(to));
+        to.y = player.StandingY(to);
         Bounds bounds = room.CameraBounds;
         float edge = exit.Direction > 0f ? bounds.min.x : bounds.max.x;
         Vector3 from = new(edge - exit.Direction * player.BodyRadius, to.y, to.z);
