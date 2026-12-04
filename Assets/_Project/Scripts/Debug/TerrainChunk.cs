@@ -14,6 +14,8 @@ public class TerrainChunk : MonoBehaviour
 {
     [SerializeField, Min(1)] private int width = 8;
     [SerializeField, Min(1)] private int height = 4;
+    [Tooltip("Z 두께 (m). 0이면 설정 기본값(명세 2.3의 2 m). 허브 광장처럼 깊이로 넓은 바닥에만 쓴다")]
+    [SerializeField, Min(0)] private int depth;
     [Tooltip("켜면 높이 대신 소속 룸 카메라 경계 아래 끝까지 채운다(덩어리를 위아래로 옮기면 따라 바뀜)")]
     [SerializeField] private bool fillToRoomBottom;
     [SerializeField] private bool topDecoration = true;
@@ -56,12 +58,12 @@ public class TerrainChunk : MonoBehaviour
         if (tiles == null || tiles.BlockMesh == null || box == null || body == null || decorations == null) return;
 
         int h = EffectiveHeight();
-        string key = $"{width}x{h}|{topDecoration}|{seed}|{tiles.name}";
+        float d = depth > 0 ? depth : tiles.Depth;
+        string key = $"{width}x{h}x{d}|{topDecoration}|{seed}|{tiles.name}";
         if (!force && key == builtKey) return;
         if (!CanClearDecorations()) return;
 
         builtKey = key;
-        float d = tiles.Depth;
         box.size = new Vector3(width, h, d);
         box.center = new Vector3(width * 0.5f, -h * 0.5f, 0f);
         body.transform.localPosition = Vector3.zero;
@@ -103,13 +105,17 @@ public class TerrainChunk : MonoBehaviour
         float stretch = tiles.RimStretch;
         float rimBottom = Mathf.Min(tiles.RimHeight * stretch, h * 0.5f);
         stretch = rimBottom / tiles.RimHeight;
+        float bottomKeep = Mathf.Min(tiles.BottomKeep, h * 0.5f);
+        float bottomTop = b.min.y + tiles.BottomKeep;
         Vector3[] v = src.vertices;
         for (int i = 0; i < v.Length; i++)
         {
             Vector3 p = v[i];
             float x = p.x > keep ? w - (b.max.x - p.x) : p.x < -keep ? p.x - b.min.x : (p.x - b.min.x) / b.size.x * w;
             float z = p.z > keep ? d / 2f - (b.max.z - p.z) : p.z < -keep ? -d / 2f + (p.z - b.min.z) : p.z / b.extents.z * d / 2f;
-            float y = p.y >= rimY - 0.001f ? (p.y - b.max.y) * stretch : -h + (p.y - b.min.y) / (rimY - b.min.y) * (h - rimBottom);
+            float y = p.y >= rimY - 0.001f ? (p.y - b.max.y) * stretch
+                : bottomKeep > 0f && p.y <= bottomTop + 0.001f ? -h + (p.y - b.min.y) * bottomKeep / tiles.BottomKeep
+                : -h + bottomKeep + (p.y - bottomTop) / (rimY - bottomTop) * (h - rimBottom - bottomKeep);
             v[i] = new Vector3(x, y, z);
         }
         if (mesh == null)

@@ -180,6 +180,13 @@
 - 2026-11-17: Stage 2 커밋 `962892a3`. Stage 3(R6~R7) 배치, R5 끝 포탈 → R6 `RoomExit`, 포탈 R7 끝으로 이동
 - 2026-11-17: 룸 이동 연출 다듬기(아래 절). 출구를 화면 밖으로, 격자 연출 제거, 카메라 슬라이드 + 걸어 들어오기, 체크포인트 당김, R 게이지 위치 수정
 - 2026-11-27: C단계 커밋 `bf4bc6a5`. 실루엣 수정(Override Mode Material), 포탈 파티클, 잔디 테두리 2배, 제단·포탈 확정, 배경·화살표 추후로 명세 6장 이동
+- 2026-12-01: 섬 허브(`Room_Hub_Islands`, `Island`·`SmallPad` 프리팹, `M_K_Mid_Ground`)를 시험 배치했다가 취소하고 모두 삭제. `RunStats.rooms`에서 빼고, 허브 리스폰 규칙 문서도 원래대로("마지막으로 지나간 입구 앞"). `Room_Hub` 다시 활성(테스트용 순서 0·플레이어 위치는 섬 작업 전과 같음)
+- 2026-12-01: 허브 배경 다시(피드백: 2D에서 배경과 바닥이 구분 안 됨). `Room_Hub/Background` = 테두리 없는 평판 땅 2장(Y −2.5, 콜라이더 없음) + 키 큰 나무 3종(`Deco_TreeHigh`·`Pine`·`Tree`, 1.2~1.8배) 무리 448그루, 모두 `Materials/M_Background`(WorldLit, 텍스처 없음, 어두운 저채도 청록 0.13·0.22·0.27) 하나, 그림자 끔, Batching Static. 낮은 바위·덤불 없음. `Room_Hub/Midground` = 광장 뒤(Z 13~29) 잔디 계단 2단(Y −1, −2, 콜라이더 끔) + 작은 나무·바위·풀 무리 69개(`M_K_Mid_Platformer/Forest` = 원래 색 × 0.68~0.72), 가장 높은 점 Y −0.15. 2D 확인: 중간층 켬/끔 렌더 비교 9곳 모두 차이 0픽셀. 씬 전체 Lighting: Linear Fog 켬(색 0.70·0.80·0.88, 50~150 m), 하늘 `Materials/M_Sky`(기본 Procedural 복사, 땅 색 = 안개 색)
+- 2026-12-01: 허브 지형 앞면(흙 띠, 바닥 ~ 잔디선 0.4 m 아래)에 Forest `rocks-high/low/ramp` 26개를 `Plaza/Decor`(25)·`Pier_2/Decor`(1)에 박음(4~8 m 간격, 큰 돌 + 작은 돌 1~2, 크기·Y 회전·좌우 반전 무작위, 큰 돌은 흙 띠 절반 이하, 콜라이더·그림자 없음, Batching Static, `M_K_Decor_Rock` = Forest × 0.8). `Pier_1·3` 앞면은 광장 안에 묻혀 안 보이고 `SwitchPad_2`·`Wall_Start`는 흙 띠가 없거나 좁아 제외. Polybrush 정리: `Plaza/Body`·`Room_L1/C_Step15/Body`의 `PolybrushMesh`를 지우고 원래 생성 메시로 되돌림
+- 2026-12-01: `Game/WorldLit`에 `_SIDE_SHADE` 옵션(옆면을 월드 Y `_SideShadeTop` 아래로 `_SideShadeRange`에 걸쳐 `_SideShadeStrength`까지 어둡게, 2D·3D 공통, 기본 꺼짐). `M_K_Hub_Terrain`(= `M_Kenney_Platformer` 복사, 켬: 시작 Y 0·범위 3·세기 0.5)을 허브 지형 6개(`Plaza`·`Pier_1~3`·`SwitchPad_2`·`Wall_Start`)에만 적용
+- 2026-12-01: 이동 오브젝트·잠금 문 색이 바닥 옆면(갈색)과 같아 묻힘 → `M_K_Moving`(흑백 팔레트 × 자주) 새로 만들어 `Mover` 프리팹·씬 9개에 적용
+- 2026-12-01: 이동 오브젝트·허브 잠금 문 겉모습을 Kenney `block-moving-large`로(사용자 요청, 주황이라 역할 색 유지, 파랑 `block-moving-blue`는 압력판과 겹쳐 제외). `Settings/TerrainChunkTiles_Moving`(테두리 0.1 m 위·아래 유지, `edgeKeep` 0.25)을 `Mover` 프리팹·씬의 이동 오브젝트 7개·`LockDoor_1~3`에 연결, 겉모습 머티리얼 `M_Kenney_Platformer`. `TerrainChunkTiles.bottomKeep`(아래 테두리 유지, 0 = 기존 잔디와 같음) 추가. 압력판 색 연두 → 파랑(흑백 팔레트 × 파랑, 원래 팔레트 × 파랑은 보라로 탁해짐), `Visual` 0.1 m 올림
+- 2026-12-01: `CameraPreset_2D.distance` 20 → 40. 허브 광장의 깊은 제단(Z +8)에서 2D로 돌아오면 카메라(플레이어 Z − 20)가 광장 바닥(Z −13~13) 안에 들어가 바닥 앞면이 그려지지 않았음. 직교라 화면은 그대로(안개 꺼짐). 명세 3.1·CLAUDE.md 8절 값도 고침
 - 2026-12-01: 룸 이동 시 걷는 높이를 출구 Y → 도착 룸 체크포인트 아래 바닥 높이 + 출구에서 뛰어 있던 높이(출구 바닥 기준, 0 이상)로 바꿈(`GameRoot.TravelThrough`). 출구·입구 바닥 높이가 달라도 높이 차만큼 뜨지 않음(위 "룸 이동 연출 다듬기" 11번과 "남은 문제" 첫 항목 해결)
 - 2026-11-24: C단계 시작(브랜치 `art/kenney-owlet`). 아트 결정 = Kenney Platformer + Mini Forest 로우폴리 지형(큰 덩어리 배치) + Owlet 스프라이트. Owlet 적용, Kenney 복사·머티리얼, `TerrainChunk` 도구, `Prefabs/Level/` 프리팹, Demo 비활성·견본 룸 L1, 문서(CLAUDE.md 3절, spec 2.1-7·3.6·3.7) 정리. 레벨 배치는 이후 사람이 직접
 
@@ -220,7 +227,7 @@
 | `Mover` | `TerrainChunk`(4×1, 장식 없음) + `M_K_Mover` = 흑백 팔레트(`Textures/colormap_gray.png`, 에디터에서 원본을 흑백으로 바꿔 만듦) × 주황빛 빨강 + Rigidbody(kinematic) + `TriggeredMover`(Door_R5 값 복사, `positionB`는 새로 설정). 문·승강·Z 이동 모두 크기만 바꿔 씀 |
 | `Altar` | 루트 Interaction 트리거 2.2×1×2 + `DimensionAltar`, 자식 `Body`(World, 받침 2.2×0.15×2, forest `rocks-low`를 납작하게 + 황금) |
 | `Switch` | 루트 Interaction 트리거 + `PuzzleSwitch`(movers 비움, A/B = `M_K_Switch_A/B`), `Visual`(World 받침 1.5×0.15×1.8, `button-square`) |
-| `Ladder_4` | 트리거 1.2×5×2, `Visual`에 forest `ladder` 4개(판 두께 0.1, Z +0.95), `ClimbTop` 2.4. 다른 높이는 트리거·`ClimbTop`·가로대 수를 바꿔 씀 |
+| `Ladder_4` | 높이 4 m. 트리거 1.2×(높이+1)×2, `ClimbTop` = 위 바닥 + 0.9. `Visual/Model`은 Platformer `ladder-long`(2 m) 하나를 세로로 늘림(×2, 가로 ×2, 판 두께 0.1, Z +0.95). 2026-12-01 Forest `ladder` 1 m 이어 붙이기에서 바꿈. 3 m 이하 짧은 사다리는 `ladder`(1 m) 모델을 늘려 쓴다 |
 | `PushableBlock` | 기존 `Prefabs/PushableBlock`과 같은 판정, `Visual`에 `crate-strong`(2×1.5×2) + 밝은 주황 |
 | `ExitPortal` | 트리거 1×2×2(중심 피벗), forest `flag` 3배 + `M_K_Portal` |
 | `RoomExit` | Interaction 트리거 1×3×2, `destination` 비움 |
@@ -311,6 +318,26 @@
 - 확인(MCP): 룸별 2D 정면·3D 캡처로 배치 확인, 저장된 씬에 `positionB`·연결 값 남음, 콘솔 오류 없음. 플레이 확인은 사용자
 - 남는 문제: R1→R2(1.5 → 0)·R2→R3(4 → 0)·R4→R5(4 → 0) 출구·입구 바닥 높이 차는 그대로. L3 → R1은 둘 다 0
 
+## D단계 A: 압력판 (2026-12-01)
+- `PuzzleSwitch`에 `mode`(Toggle / PressurePlate), `trigger`, `blockMask`(World), `pressDepth` 추가. 밀 수 있는 블록을 트리거 범위로 직접 조회(토글은 올라온 순간 한 번, 압력판은 위에 있는 동안). 센서는 `PlayerEntered(counts)`/`PlayerLeft()`로 알림(공중에서는 갱신 안 함, 리셋·전환 직후 겹침은 토글 누름 아님)
+- `TriggeredMover.MoveTo(toB)`: 이동·대기 중에도 그 자리에서 목표만 바꿈, 시간은 남은 거리 비율. `Toggle()`은 이동 중 무시 그대로
+- MCP: `Switch` 프리팹에 `trigger`·`blockMask` 연결(Greybox 비활성 스위치 6개는 프리팹이 아니라 비어 있음, 켜면 Awake 오류), `Prefabs/Level/PressurePlate`(트리거 2.2×0.3×2.2, `button-square` 넓게, 받침 콜라이더 없음), `M_K_Plate_A/B`(연두)
+
+## 허브 초안 v3: 광장 (2026-12-01, 사용자 요청으로 MCP 배치, 검토 대기)
+v1(한 줄)·v2(3층 지그재그)는 "평평한 땅에서 가로·세로(X·Z)로 넓게" 피드백으로 지움. 튜토리얼 끝에서 제단을 보여 주고, 허브 도착 직후 제단으로 3D로 바꿔 돌아다니는 흐름(사용자 결정). `Ladder_7`은 지움
+
+- `TerrainChunk`에 `depth`(Z 두께, 0 = 기본 2 m) 추가. 광장 바닥 `Plaza`는 64 × 깊이 26(X 5000~5064, Z −13~13) 덩어리 하나
+- `Room_Hub` 카메라 경계 X 4999~5065 · Y −2~10(2D 때만 씀). B단계 전이라 입구·리스폰 지점·잠금 문은 표시용
+- 도착(체크포인트 X 5001.5, Z 0, 2D) → `Altar_Start`(X 5004) → 2D로는 `Wall_Start`(X 5008, Z −8, 높이 3)에 막힘 → 3D로 돌아감
+- 입구는 광장 가장자리에서 깊이 방향으로 6 m 튀어나온 폭 2 m 부두(`Pier_n`) 끝(`Entrance_n` + 깃발). 부두 시작에 잠금 문(`LockDoor_n`). 입구마다 리스폰 지점 + 제단(`Altar_Respawn_n`)
+- 2D 구간: 도착 X 5000~5012, ① 5012~5026, ② 5026~5044, ③ 5044~5064. 리스폰 지점과 다른 입구는 X가 겹치지 않음
+
+| 입구 | 위치 | 퍼즐 | 리스폰 지점 |
+| :--- | :--- | :--- | :--- |
+| ① | 북쪽 부두 X 5018~5020, Z 13~19 | 없음(시작 제단 → 3D가 곧 ① 퍼즐) | (5023, 1, 8) |
+| ② | 남쪽 부두 X 5034~5036, Z −13~−19 | 높이 1 단(`SwitchPad_2`, X 5028~5031, Z −4) 위 `Switch_2` → 부두 위 `Door_2`(Z −16)가 위로 열림 | (5040, 1, −8) |
+| ③ | 북쪽 부두 X 5058~5060, Z 13~19 | `Block_3`(X 5049, Z 4)을 +X로 5칸 밀어 `Plate_3`(X 5054)에 올림 → 부두 위 `Door_3`(Z 16)가 위로 열림 | (5062, 1, 8) |
+
 ## 룸 추가 절차 (사람이 에디터에서, 프리팹으로)
 0. **처음 한 번: 그리드 스냅 설정** (Unity 6은 메뉴가 아니라 씬 뷰 상단 툴바). 격자 아이콘 옆 ▼에서 Grid Plane Z·Size 1, 격자+자석 아이콘(Grid Snapping) 켜기, 자석 옆 ▼에서 Move 1. 핸들 방향은 Global. 툴바가 안 보이면 씬 뷰에서 `` ` `` 키 → Grid and Snap 체크. (2026-11-24 설정 완료 확인) Z는 4의 배수만 쓰므로 Z는 인스펙터 Position Z에 직접 입력한다(-4, 0, 4)
 1. `Prefabs/Level/Room`을 `Levels` 아래로 끌어다 놓고 이름을 `Room_Ln`으로 바꾼다. 다른 룸과 200 m 이상 떨어진 X(예: L1 4000, L2 4200 …), Y 0, Z 0에 둔다
@@ -321,12 +348,13 @@
      1. 먼저: 나란히 놓지 말고 덩어리 **하나의 `Width`를 늘린다**(콜라이더도 하나라 이음새가 없다). 덩어리를 나누는 곳은 윗면 높이나 Z가 바뀌는 곳만
      2. 아래쪽 높이·장식 때문에 꼭 나눠야 하면: 평평하게 이어진 덩어리들의 루트 `BoxCollider` 체크를 끄고, `Prefabs/Level/FloorCollider`(아직 없음, 승인되면 MCP로 만듦. 빈 오브젝트, `World`, BoxCollider, 피벗 = 윗면 왼쪽 끝, Z 두께 2 m) 하나를 놓아 구간 전체(윗면 ~ 가장 높은 아래 끝)를 덮는다. 끈 콜라이더는 `TerrainChunk`를 다시 채워도 꺼진 채 남는다
      3. `Mover`·`Altar`·`Switch` 등 기믹 프리팹의 콜라이더는 끄지 않는다(움직이거나 판정에 쓰임)
-5. 기믹: `Altar`·`Switch`·`Mover`·`Ladder_4`·`PushableBlock`을 놓는다. `Altar`·`Switch`는 바닥 윗면 높이에 루트를 둔다. 스위치 `movers`에 대상 `Mover`를 넣고, `Mover`의 `positionB`(월드 위치)·시간을 정한다. 사다리 아래 끝은 발판에 닿게, `ClimbTop`은 위 발판 윗면 + 0.9
+5. 기믹: `Altar`·`Switch`·`PressurePlate`·`Mover`·`Ladder_4`·`PushableBlock`을 놓는다. 다른 높이의 사다리는 프리팹을 복사해 트리거 높이·`ClimbTop`·`Visual/Model` 세로 배율만 바꾼다(모델은 3 m 이하 `ladder`, 그보다 길면 `ladder-long`). `Altar`·`Switch`는 바닥 윗면 높이에 루트를 둔다. 스위치 `movers`에 대상 `Mover`를 넣고, `Mover`의 `positionB`(월드 위치)·시간을 정한다. 사다리 아래 끝은 발판에 닿게, `ClimbTop`은 위 발판 윗면 + 0.9
 6. 이전 룸 끝에 `Prefabs/Level/RoomExit`를 놓고 `destination` = 새 룸, 방향 +1. 위치는 이전 룸 카메라 경계 오른쪽 끝 + 1.3 m, 마지막 바닥을 경계 밖 3 m까지 늘린다. 출구 Y의 바닥 높이와 새 룸 입구 바닥 높이를 맞춘다
 7. 마지막 룸이 바뀌면 `ExitPortal`을 새 마지막 룸 끝으로 옮기고, 이전 룸에는 `RoomExit`를 둔다
 8. `GameRoot`의 `RunStats.rooms`에 순서대로 추가한다(빠뜨리면 시작할 때 경고)
-9. 배경: `Deco/Deco_*`를 Z 14 이상(그 룸의 가장 뒤 오브젝트 Z + 10 이상)에, 배경판을 Z 25 근처에 둔다. 콜라이더 없는 장식만
-10. 씬을 저장하고 "Ln 점검해 줘"라고 요청한다
+9. 지형 표면 장식(`Prefabs/Decor/Surface/`, Polybrush): 옆면용(`Side_*`)은 지형 윤곽 밖으로 튀어나오지 않게 반쯤 박고(앞·뒷면에만, 좌우 끝 면은 2D 윤곽이 바뀌므로 금지), 윗면용(`Top_*`)은 0.3 m 이하만, 디딤판처럼 보이는 모양 금지, 제단·스위치·압력판·사다리·입구 주변은 비운다(명세 2.3)
+10. 배경: `Deco/Deco_*`를 Z 14 이상(그 룸의 가장 뒤 오브젝트 Z + 10 이상)에, 배경판을 Z 25 근처에 둔다. 콜라이더 없는 장식만
+11. 씬을 저장하고 "Ln 점검해 줘"라고 요청한다
 
 ## "Rn 점검해 줘" — MCP로 확인할 항목
 에이전트는 아래를 읽기만 하고(고치지 않음), 항목별 통과/문제와 오브젝트 이름·값을 표로 보고한다. 고칠지는 사람이 정한다.

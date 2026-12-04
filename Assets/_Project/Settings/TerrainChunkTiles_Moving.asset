@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 217b59551955145429efb52e55dd5335, type: 3}
+  m_Name: TerrainChunkTiles_Moving
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainChunkTiles
+  depth: 2
+  blockMesh: {fileID: -617954461903393203, guid: 3175de70cc315104fa875cf6606d63d4, type: 3}
+  edgeKeep: 0.25
+  rimHeight: 0.1
+  rimStretch: 1
+  bottomKeep: 0.1
+  topDecorations: []
+  decorationChance: 0

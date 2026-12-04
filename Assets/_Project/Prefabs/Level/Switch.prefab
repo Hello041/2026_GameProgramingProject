@@ -121,10 +121,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3ad80da16686534ab73fcd8cee6e9a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleSwitch
+  mode: 0
   movers: []
+  trigger: {fileID: 3085999854777422024}
+  blockMask:
+    serializedVersion: 2
+    m_Bits: 512
   visual: {fileID: 8616726722215464557}
   materialA: {fileID: 2100000, guid: 3f99cf4639d9fce49a0d44cf44e606bf, type: 2}
   materialB: {fileID: 2100000, guid: ef3fed2308c9f3545b1eb822050e3625, type: 2}
+  pressDepth: 0.08
 --- !u!1001 &8309936930227467085
 PrefabInstance:
   m_ObjectHideFlags: 0

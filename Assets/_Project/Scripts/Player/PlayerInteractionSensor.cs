@@ -65,19 +65,16 @@ public class PlayerInteractionSensor : MonoBehaviour
 
     private void UpdateSwitches(bool grounded)
     {
-        if (forgetSwitches)
-        {
-            forgetSwitches = false;
-            insideSwitches.Clear();
-            insideSwitches.AddRange(touchedSwitches);
-            return;
-        }
+        bool forget = forgetSwitches;
+        forgetSwitches = false;
 
-        // 공중에서는 안에 있음을 갱신하지 않는다. 제자리 점프로 얇은 트리거를 벗어났다 내려와도 다시 누르지 않게.
-        if (!grounded) return;
+        // 공중에서는 안에 있음을 갱신하지 않는다. 제자리 점프로 얇은 트리거를 벗어났다 내려와도 다시 누르지 않게(압력판도 눌린 채).
+        if (!forget && !grounded) return;
 
+        foreach (PuzzleSwitch puzzleSwitch in insideSwitches)
+            if (!touchedSwitches.Contains(puzzleSwitch)) puzzleSwitch.PlayerLeft();
         foreach (PuzzleSwitch puzzleSwitch in touchedSwitches)
-            if (!insideSwitches.Contains(puzzleSwitch)) puzzleSwitch.Press();
+            if (!insideSwitches.Contains(puzzleSwitch)) puzzleSwitch.PlayerEntered(!forget);
         insideSwitches.Clear();
         insideSwitches.AddRange(touchedSwitches);
     }

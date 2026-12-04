@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c162452c4e0c87441b0f13398cf9611d, type: 2}
+  - {fileID: 2100000, guid: 4b1371eb105c87649b1ab814151ff966, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -162,10 +162,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TerrainChunk
   width: 4
   height: 1
+  depth: 0
   fillToRoomBottom: 0
   topDecoration: 0
   seed: 0
-  tiles: {fileID: 11400000, guid: 7bcea7681aeacc94cb0ddcd997fd8f27, type: 2}
+  tiles: {fileID: 11400000, guid: cf5a113fb52ed6f4db3fa05c47cc2426, type: 2}
   box: {fileID: 9222721053321555238}
   body: {fileID: 1932563712466455077}
   decorations: {fileID: 37258518562755189}

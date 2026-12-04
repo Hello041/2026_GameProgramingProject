@@ -21,6 +21,11 @@ Shader "Game/WorldLit"
         _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5
         // 보이는 픽셀에 쓰는 스텐실 값. 플레이어 = 1이면 실루엣(SilhouetteCutout)이 자기 몸에 가린 곳엔 안 그려진다.
         [IntRange] _StencilRef("Stencil Ref", Range(0, 255)) = 0
+        // 켜면 옆면(수평 법선)을 월드 Y가 _SideShadeTop보다 아래로 갈수록 _SideShadeRange에 걸쳐 _SideShadeStrength까지 어둡게 한다.
+        [Toggle(_SIDE_SHADE)] _SideShade("Side Shade By World Y", Float) = 0
+        _SideShadeTop("Side Shade Start Y (world)", Float) = 0
+        _SideShadeRange("Side Shade Range (m)", Float) = 3
+        _SideShadeStrength("Side Shade Strength", Range(0, 1)) = 0.5
         // TODO(13주차): 가림 오브젝트 디더 투명화
         _DitherFade("Dither Fade", Range(0, 1)) = 0
     }
@@ -43,6 +48,9 @@ Shader "Game/WorldLit"
             half _Cutoff;
             half4 _BaseColor;
             half _DitherFade;
+            float _SideShadeTop;
+            float _SideShadeRange;
+            half _SideShadeStrength;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -73,6 +81,7 @@ Shader "Game/WorldLit"
             #pragma multi_compile_fog
             #pragma shader_feature_local_fragment _WORLD_TILE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SIDE_SHADE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
@@ -132,6 +141,12 @@ Shader "Game/WorldLit"
                 half3 albedo = tex * _BaseColor.rgb;
                 #else
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                #endif
+                #if defined(_SIDE_SHADE)
+                // 2D·3D 모두 같은 바탕색에 입힌다. 윗면(법선 Y 1)은 0, 옆면(법선 Y 0)은 1.
+                half side = 1 - abs(normalize(input.normalWS).y);
+                half below = saturate((_SideShadeTop - input.positionWS.y) / max(_SideShadeRange, 0.001));
+                albedo *= 1 - _SideShadeStrength * below * side;
                 #endif
                 // 발밑 그림자(DBuffer 데칼)는 3D에서만 켜지므로 조명과 무관하게 바탕색에 바로 입힌다.
                 #if defined(_DBUFFER)

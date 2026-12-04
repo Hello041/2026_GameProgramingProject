@@ -35,6 +35,8 @@ public class TriggeredMover : MonoBehaviour, IResettable
     private Vector3 from;
     private Vector3 to;
     private float elapsed;
+    // 이번 이동에 걸리는 시간. 압력판으로 도중에 방향을 바꾸면 남은 거리만큼 짧아진다.
+    private float duration;
     private bool started;
     private bool atB;
     // 이번 물리 프레임에 함께 옮길 플레이어 (승강 발판에 탄 플레이어, 또는 밀어내는 플레이어)
@@ -60,9 +62,18 @@ public class TriggeredMover : MonoBehaviour, IResettable
     public void Toggle()
     {
         if (IsBusy) return;
-        atB = !atB;
+        MoveTo(!atB);
+    }
+
+    // 압력판: 이동·대기 중이어도 그 자리에서 목표만 바꾼다. 출발 전처럼 경로가 비기를 다시 기다린다.
+    public void MoveTo(bool toB)
+    {
+        if (toB == atB) return;
+        atB = toB;
         from = rb.position;
         to = atB ? positionB : positionA;
+        float full = Vector3.Distance(positionA, positionB);
+        duration = full > 0f ? moveDuration * Vector3.Distance(from, to) / full : 0f;
         elapsed = 0f;
         started = false;
         IsBusy = true;
@@ -79,14 +90,14 @@ public class TriggeredMover : MonoBehaviour, IResettable
             started = true;
         }
 
-        float nextElapsed = Mathf.Min(elapsed + Time.fixedDeltaTime, moveDuration);
-        Vector3 next = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, nextElapsed / moveDuration));
+        float nextElapsed = Mathf.Min(elapsed + Time.fixedDeltaTime, duration);
+        Vector3 next = duration > 0f ? Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, nextElapsed / duration)) : to;
         if (IsBlocked(rb.position, next)) return;
 
         elapsed = nextElapsed;
         if (carried != null) carried.Carry(next - rb.position);
         rb.MovePosition(next);
-        if (elapsed >= moveDuration) IsBusy = false;
+        if (elapsed >= duration) IsBusy = false;
     }
 
     // a ~ b 위치의 콜라이더를 덮는 상자 + 윗면 위 topCheckHeight.
