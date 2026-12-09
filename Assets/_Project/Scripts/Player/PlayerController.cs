@@ -249,9 +249,22 @@ public class PlayerController : MonoBehaviour, IResettable
             velocity.z = Mathf.MoveTowards(velocity.z, 0f, step);
         }
 
-        TryJump(ref velocity);
+        // 점프대가 일반 점프보다 먼저다(Space를 누르고 있어도 점프대 높이로).
+        if (IsGrounded && sensor.JumpPad != null && velocity.y <= 0f) Launch(ref velocity, sensor.JumpPad.Height);
+        else TryJump(ref velocity);
         ApplyGravity(ref velocity);
         rb.linearVelocity = velocity;
+    }
+
+    // 상승 중력으로 height에 닿는 속도. 코요테·버퍼가 남아 공중에서 한 번 더 뛰지 않게 지운다.
+    private void Launch(ref Vector3 velocity, float height)
+    {
+        velocity.y = Mathf.Sqrt(2f * config.RiseGravity * height);
+        LastJumpUsedCoyote = false;
+        LastJumpUsedBuffer = false;
+        jumpPressedTime = float.NegativeInfinity;
+        lastGroundedTime = float.NegativeInfinity;
+        Jumped?.Invoke();
     }
 
     private Vector3 MoveDirection() =>
@@ -408,7 +421,7 @@ public class PlayerController : MonoBehaviour, IResettable
         // 카메라가 같은 프레임에 transform 위치를 읽으므로 transform도 함께 옮긴다.
         Vector3 position = scope == ResetScope.Full
             ? startPosition
-            : GameRoot.Instance.Stats.CurrentRoom.Checkpoint.transform.position;
+            : GameRoot.Instance.Stats.CurrentCheckpoint.transform.position;
         rb.position = position;
         transform.position = position;
         playerBody.SetBody(Dimension.Mode2D);

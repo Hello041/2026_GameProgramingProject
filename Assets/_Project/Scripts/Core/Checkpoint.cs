@@ -13,15 +13,15 @@ public class Checkpoint : MonoBehaviour
     [Tooltip("리스폰 위치에서 아래 바닥 윗면까지 거리 (m). 안전 구역 바닥을 정한다")]
     [SerializeField] private float heightAboveFloor = 1f;
 
-    private Room room;
+    public Room Room { get; private set; }
 
     private void Awake()
     {
-        room = GetComponentInParent<Room>();
-        if (room == null || trigger == null) Debug.LogError("Checkpoint: Room 부모 또는 트리거가 없습니다.", this);
+        Room = GetComponentInParent<Room>();
+        if (Room == null || trigger == null) Debug.LogError("Checkpoint: Room 부모 또는 트리거가 없습니다.", this);
     }
 
-    public void Pass() => GameRoot.Instance.Stats.EnterRoom(room);
+    public void Pass() => GameRoot.Instance.Stats.PassCheckpoint(this);
 
     // Z는 보지 않는다(Z 전체).
     public bool OverlapsSafeZone(Bounds bounds)

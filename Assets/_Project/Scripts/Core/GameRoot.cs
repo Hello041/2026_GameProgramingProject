@@ -154,22 +154,23 @@ public class GameRoot : MonoBehaviour
     }
 
     // 룸 출구에 닿음(2D 화면 밖). 낙하 리스폰과 같은 리셋으로 2D·도착 룸에 옮기고(퍼즐 유지),
-    // 카메라가 넘어온 쪽에서 먼저 밀려 들어온 뒤 플레이어가 화면 밖에서 체크포인트까지 뒤따라 걷는다.
+    // 카메라가 넘어온 쪽에서 먼저 밀려 들어온 뒤 플레이어가 화면 밖에서 도착 체크포인트까지 뒤따라 걷는다.
     public void TravelThrough(RoomExit exit)
     {
         if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
-        Room room = exit.Destination;
+        Checkpoint arrival = exit.Arrival;
+        Room room = arrival.Room;
         // 출구 바닥 위로 뛰어 있던 높이. 리셋으로 옮겨지기 전에 잰다.
         Vector3 exitPos = player.Position;
         float jumpHeight = Mathf.Max(0f, exitPos.y - player.StandingY(exitPos));
-        runStats.MoveToRoom(room);
+        runStats.PassCheckpoint(arrival);
         ResetAll(ResetScope.Respawn);
         cameraController.SlideIn(exit.Direction);
         if (!room.HasCameraBounds) return;
 
         // 넘어온 쪽 카메라 경계 바로 밖(2D 화면 밖)에서 출발한다. 걷는 길이는 체크포인트 위치로 정한다.
         // 출구·입구 바닥 높이가 달라도 도착 룸 바닥 기준으로, 출구에서 뛰어 있던 높이만큼만 더해 걸어 들어온다.
-        Vector3 to = room.Checkpoint.transform.position;
+        Vector3 to = arrival.transform.position;
         to.y = player.StandingY(to) + jumpHeight;
         Bounds bounds = room.CameraBounds;
         float edge = exit.Direction > 0f ? bounds.min.x : bounds.max.x;

@@ -16,6 +16,7 @@ public class PlayerInteractionSensor : MonoBehaviour
 
     public Ladder Ladder { get; private set; }
     public DimensionAltar Altar { get; private set; }
+    public JumpPad JumpPad { get; private set; }
 
     private void Awake()
     {
@@ -43,6 +44,7 @@ public class PlayerInteractionSensor : MonoBehaviour
 
         Ladder = null;
         Altar = null;
+        JumpPad = null;
         touchedSwitches.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -51,6 +53,7 @@ public class PlayerInteractionSensor : MonoBehaviour
                 if (mode == Dimension.Mode2D) Ladder = ladder;
             }
             else if (hits[i].TryGetComponent(out DimensionAltar altar)) Altar = altar;
+            else if (hits[i].TryGetComponent(out JumpPad pad)) JumpPad = pad;
             else if (hits[i].TryGetComponent(out PuzzleSwitch puzzleSwitch)) touchedSwitches.Add(puzzleSwitch);
             else if (hits[i].TryGetComponent(out ExitPortal portal)) portal.Reach();
             else if (hits[i].TryGetComponent(out RoomExit exit)) exit.Reach();

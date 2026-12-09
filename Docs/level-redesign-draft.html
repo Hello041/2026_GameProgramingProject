@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>허브·스테이지 재설계 초안</title>
+<meta name="claude:search" content="2D/3D 차원 전환 퍼즐 플랫포머의 허브와 스테이지 룸 레벨 설계 도면. 같은 좌표 데이터로 위에서 본 평면도와 정면에서 본 2D 단면도를 나란히 그린다. 남색 바탕에 역할별 색으로 발판, 제단, 블록, 압력판, 이동 오브젝트를 표시한 레벨 디자인 작업 문서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 레벨 디자이너의 작업 도면. 차분하고 정확하게.
+   IDEA: 같은 지형을 위(3D)와 정면(2D)에서 나란히 그린 설계 도면. 2D 그림은 데이터에서 자동으로 포개진다.
+   PICTURE: 허브 평면도 + 정면도가 첫 화면의 절반 이상.
+   COLOUR and TYPE: 게임 테마(달빛 밤 숲) 남색 바탕, 역할 색은 명세 3.6 그대로(제단 금, 이동 자주, 블록 주황, 압력판 파랑). IBM Plex Sans KR.
+   LAYOUT: 결론 → 허브 도면 → 입구 표 → 스테이지 견본 3개 → 바뀌는 명세 → 점검. */
+:root{color-scheme:dark;--bg:#0e1828;--panel:#142236;--ink:#e8eef6;--dim:#9fb0c6;--line:#2a3d58;
+--ground:#4f8a3c;--ground2:#6fae4e;--wall:#b4493a;--mover:#d43fa0;--block:#ff9a3c;--plate:#3f7fe0;--altar:#f2c233;--switch:#e0503c;--lock:#9b4dd8;--door:#ffffff;--pad:#b6e35a;--link:#2fd6c6}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.25;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--dim);font-size:17px}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.views{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+figure{margin:0}
+figcaption{color:var(--dim);font-size:14px;margin-top:6px}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--dim);margin:10px 0 0;padding:0;list-style:none}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.cards .sheet p{font-size:15px}
+.tag{display:inline-block;font-size:13px;color:var(--bg);background:var(--altar);border-radius:4px;padding:0 6px;margin-right:6px;font-weight:600}
+ol,ul{padding-left:1.3em;margin:0}li{margin:4px 0}
+.note{color:var(--dim);font-size:14px}
+.warn{border-left:3px solid var(--block);padding-left:12px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--dim)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+<h1>한 줄 길을 버리고, 깊이로 휘는 지형으로</h1>
+<p class="lead">3D에서는 길이 안쪽(+Z)과 바깥쪽(−Z), 위로 뻗어 나가지만, 2D에서는 그 길들이 한 장의 단면으로 포개집니다. 아래 정면도(2D)는 따로 그린 게 아니라 평면도와 같은 데이터를 정면에서 겹쳐 그린 것이라, 착시 다리와 막힌 곳이 그대로 드러납니다.</p>
+<p class="note">좌표는 초안입니다(m, 룸 왼쪽 끝 기준). 배치할 때 4 m 격자에 맞춥니다. 원칙 번호는 Docs/design-principles.md입니다.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>허브: 광장에서 세 방향으로</h2>
+<div class="views">
+ <figure class="sheet"><svg id="hubTop" role="img" aria-label="허브 평면도: 광장에서 북쪽 깊은 부두(①), 동쪽 높은 테라스(②), 남쪽 블록 마당과 부두(③)로 갈라진다"></svg>
+  <figcaption>위에서 본 3D (X →, 위쪽 = 화면 안쪽 +Z). 입구 ①은 안쪽으로 꺾인 부두, ②는 높이 3 m 테라스, ③은 바깥쪽 블록 마당 너머 부두. 점선은 기믹이 움직인 뒤 위치.</figcaption></figure>
+ <figure class="sheet"><svg id="hubFront" role="img" aria-label="허브 정면도(2D): 모든 깊이가 겹쳐 보이며, 계단이 올라오면 광장에서 테라스까지 이어진다"></svg>
+  <figcaption>정면에서 본 2D (모든 깊이가 겹침). 계단(Z −8)이 올라오면 광장 → 계단 → 테라스(Z +8)가 착시로 이어진다. 시작 벽은 도착 구간을, 부두 문은 ①·③ 구간을 2D에서 나눈다.</figcaption></figure>
+</div>
+<ul class="legend" id="legend"></ul>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>입구마다 기믹 하나, 써야만 지나간다</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>입구</th><th>긴장 (2D에서 막힘)</th><th>해소</th><th>원칙</th></tr></thead>
+<tbody>
+<tr><td>도착 → ①</td><td>시작 벽(Z −8, 높이 3)에 막힘</td><td>시작 제단 E → 3D로 벽 옆을 지나 북쪽 부두(ㄱ자로 꺾임) → 입구 ①</td><td>2, 4</td></tr>
+<tr><td>② (S1 클리어)</td><td>테라스(높이 3, Z +8)는 3D·2D 모두 못 오름</td><td>광장 스위치 → 낭떠러지 앞 계단(Z −8)이 1.5 m로 올라옴 → 제단에서 2D → 계단을 밟고 테라스로 (착시) → 입구 ②</td><td>2, 4, 12</td></tr>
+<tr><td>③ (S2 클리어)</td><td>부두 문이 닫혀 있음</td><td>블록을 안쪽으로 한 칸(−Z 4 m) + 오른쪽 두 칸(+X) → 압력판 → 문이 열린 채 유지 → 입구 ③</td><td>2, 9</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">리스폰은 입구마다 그 입구 바로 앞 제단(①·③은 부두가 꺾인 뒤, ②는 테라스 위). 허브 Z 범위는 −23 ~ +21입니다.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>스테이지 룸 11개: 라인과 마당을 섞고, 마지막은 종합</h2>
+<p>라인(깊이 2 m 길)은 Z 틈으로 막고 고르게 하는 긴장 구간, 마당(깊은 바닥)은 둘러보고 블록을 미는 해소 구간입니다. 룸마다 "라인 → 마당 → 라인"처럼 섞습니다. 스테이지 안에서는 앞쪽 룸이 기믹을 하나씩 가르치고, <b>마지막 룸은 배운 기믹을 모두 섞는 종합 룸</b>(난이도 중상)입니다. 가장 어려운 종합은 S4(유령 발판, 나중에)입니다. 스테이지 사이 허브가 숨 돌리는 평지입니다(원칙 2, 5). 모든 룸이 "2D에서 막힘 → 3D에서 답 → 2D로 건너감"을 한 번은 거칩니다(원칙 4).</p>
+<div id="stages"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>룸은 양쪽으로 오가고, 서로 영향을 준다</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>규칙</th><th>내용</th><th>코드</th></tr></thead>
+<tbody>
+<tr><td>양쪽 출구</td><td>룸 왼쪽 끝 → 앞 룸, 오른쪽 끝 → 다음 룸. 출구마다 도착 체크포인트를 정한다(돌아올 때 다른 자리에 도착할 수 있음)</td><td>RoomExit 도착을 룸 대신 체크포인트로. 카메라 슬라이드는 이미 양방향</td></tr>
+<tr><td>리스폰</td><td>마지막으로 지나거나 도착한 체크포인트. R은 그 체크포인트 룸의 퍼즐만</td><td>RunStats가 현재 체크포인트를 가짐, 순서 비교 제거</td></tr>
+<tr><td>다른 룸 영향</td><td>다른 룸을 움직이는 오브젝트는 원인 룸 부모 아래에 둔다. 원인 룸에서 R하면 둘 다 되돌아가고, 도착 룸에서 R해도 공짜로 풀리지 않는다</td><td>없음</td></tr>
+<tr><td>눌렀으면 보인다</td><td>원인 스위치 옆 표시기 + 같은 색 문양(문양 문)</td><td>없음</td></tr>
+<tr><td>돌아올 때만 닿는 턱</td><td>원인 스위치·압력판은 앞 룸 오른쪽의 높은 턱에 둔다. 앞으로 갈 때는 못 오르고(높이 4 / 앞 길보다 4 m 위), 다음 룸 왼쪽 출구로 돌아올 때만 그 턱에 도착한다. 턱에서는 뛰어내리기만 되므로 첫 통과에서 미리 풀 수 없고, 갇히지도 않는다</td><td>없음</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">S2-4에서 처음(스위치 하나), S3-4에서 블록으로 한 번 더. S1은 스위치가 없어 오가기만 합니다.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>새 기믹 2개</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>기믹</th><th>규칙</th><th>첫 등장</th><th>구현</th></tr></thead>
+<tbody>
+<tr><td>차원 연동 오브젝트 (청록)</td><td>2D일 때 A, 3D일 때 B 자리로 움직인다. 토글이 아니라 "지금 차원"이 목표라, 빨리 다시 바꿔도 어긋나지 않는다. 전환 시작에 목표를 받아, 격자가 풀린 뒤에도 움직이는 모습이 보인다. 대기·밀어냄 규칙은 이동 오브젝트와 같고, 리셋 시 A.</td><td>S2-3: 2D에서는 틈을 잇는 다리, 3D로 바꾸면 뒤쪽 마당 사이 다리로 옮겨 감</td><td>작음: 차원 전환 알림 → TriggeredMover.MoveTo(3D면 B)</td></tr>
+<tr><td>점프대 (연두)</td><td>밟으면 위로 튀어 오른다(높이는 점프대마다 인스펙터 값, 기본 4.5 m = 일반 점프의 2배 이상). 2D에서는 다른 깊이의 점프대도 작동한다(착시 규칙 그대로). 공중 이동 거리가 약 3.8 m라 지름길 점검에 넣는다.</td><td>S1-2: 마당에서 높은 길로 올라가는 유일한 길</td><td>작음: Interaction 트리거 + PlayerController 점프 처리에 분기 하나</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">유령 발판은 유지하고 S4·허브④에서 씁니다(사용자 2026-12-09). 두 기믹은 허브 입구가 아니라 스테이지 룸에서 처음 나옵니다. 좁은 곳에서 그 기믹을 써야만 지나가게 해서 원칙 2를 지킵니다.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>바뀌는 명세와 설정 (정해 주세요)</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>항목</th><th>지금</th><th>바꿀 값</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>Z 배치 범위</td><td>룸 최대 ±8, 허브 예외</td><td>스테이지 룸 최대 ±16, 허브 ±24</td><td>깊이로 휘는 길</td></tr>
+<tr><td>2D 플레이어 몸 Z 길이</td><td>40 m (±20)</td><td>100 m</td><td>가장 안쪽에서도 가장 바깥 발판까지 닿아야 착시가 성립 (프리팹 콜라이더 크기, 코드 변경 없음)</td></tr>
+<tr><td>2D 카메라 거리</td><td>40 m</td><td>60 m</td><td>플레이어 Z − 거리가 가장 앞 오브젝트보다 앞이어야 바닥이 안 잘림 (CameraPreset_2D)</td></tr>
+<tr><td>블록 마당</td><td>없음 (발판 두께 2 m)</td><td>Z로 미는 구간만 깊은 바닥 한 덩어리 허용</td><td>Z 밀기가 가능해짐</td></tr>
+<tr><td>허브 ② 퍼즐</td><td>스위치 → 부두 문 열림</td><td>스위치 → 계단이 올라옴 → 2D로 테라스</td><td>위 방향 + "3D 행동 → 2D 변화"를 처음부터</td></tr>
+<tr><td>허브 ③ 퍼즐</td><td>+X 5칸 밀기</td><td>−Z 1칸 + +X 2칸</td><td>Z 밀기 소개, 반복 줄임 (원칙 9)</td></tr>
+<tr><td>새 기믹</td><td>유령 발판 (일정이 되면)</td><td>차원 연동 오브젝트, 점프대 추가. 유령 발판은 S4</td><td>사용자 결정 (2026-12-04, 12-09)</td></tr>
+<tr><td>스테이지 구성</td><td>S1~S3 각 3룸 (+S4)</td><td>S1 3룸, S2·S3 4룸, S4 3~4룸. 마지막 룸은 종합</td><td>재미 우선 (2026-12-09)</td></tr>
+<tr><td>룸 연결</td><td>한 방향, 퍼즐은 한 룸 안에서 완결</td><td>양방향, 스테이지 안 룸끼리 영향 허용 (위 규칙)</td><td>사용자 결정 (2026-12-09)</td></tr>
+<tr><td>기믹 첫 등장</td><td>허브 입구에서</td><td>점프대 S1-2, 연동 S2-3 (스테이지 룸 안)</td><td>허브 입구 3개를 늘리지 않음</td></tr>
+<tr><td>새 배치 규칙</td><td>—</td><td>Z로 뻗은 길 위의 문·벽과 리스폰·입구는 X를 다르게 (길을 ㄱ자로 꺾음)</td><td>2D에서는 Z로 뻗은 길이 X 한 칸으로 포개져, 같은 X의 문이 리스폰 자리까지 막음</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>배치 전에 점검할 것</h2>
+<ul class="warn">
+<li>계단(②)이 올라온 뒤에는 2D로 테라스 ↔ 광장 ↔ 입구 ③(X 31)이 이어집니다. ③이 열려 있으면 ② 리스폰에서 2D로 걸어 ③에 들어갈 수 있습니다. 입구 ③을 광장 높이보다 1.5 m 이상 올리거나 위치를 옮길지 정해야 합니다.</li>
+<li>블록 ③을 광장 동쪽 끝(X 38 ~ 40)으로 밀면 동쪽 면에 설 수 없어 되돌릴 수 없습니다. R로 풀리지만, 광장 동쪽 가장자리에 낮은 턱을 두는 편이 낫습니다(원칙 7).</li>
+<li>압력판 → 문 거리와 닫힘 시간: 허브 ③ 9 m, S3 10 m. 닫힘 0.5초 이하로 둡니다(이동 오브젝트는 경로의 플레이어를 기다리므로).</li>
+<li>S1-2 계단: 3D에서 Z 틈 2 m + 높이 1 m 점프를 두 번. 점프 기준 안이지만 실제로 해 봐야 합니다(원칙 6).</li>
+<li>점프대: 3D 공중 이동이 약 3.8 m라 점프대 둘레의 다른 깊이 발판(Z 틈 4 m 이하)은 지름길이 됩니다. S1-2·S3-3 모두 6 m 이상 떨어뜨렸습니다.</li>
+<li>S2-3: 2D로 다리를 건넌 뒤 3D로 바꾸면 다리가 떠나 Z 0 쪽으로 못 돌아갑니다. 마당 2의 제단으로 2D에 돌아오면 다리가 다시 오므로 갇히지 않습니다(원칙 7).</li>
+<li>S2-4로 돌아가는 길이 깁니다(끝 → 승강 → 마당 2 제단 → 다리 → 마당 1 → 왼쪽 출구, 다시 올 때도 같음). 퍼즐 상태는 남아 두 번째는 빠르지만, 플레이에서 지루하면 S2-4 끝에서 왼쪽 출구로 가는 지름길을 검토합니다(원칙 9).</li>
+<li>S2-4 섬 스위치는 2D로 그 X를 들어설 때마다 바뀝니다. 지나쳐 되돌아오면 두 번 밟혀 승강 발판이 다시 내려갑니다. 올라오는 모습이 보이므로 배우는 부분으로 두지만, 테스트에서 많이 막히면 스위치를 마당 2 왼쪽 끝 가까이 옮깁니다.</li>
+<li>"돌아올 때만" 턱 아래 앞 길: 머리 위 여유 0.4 m(턱 밑면 = 앞 길 + 2 m). 2D에서 그 밑으로 걸을 수는 있고 뛰면 머리가 닿습니다. 의도한 것이지만 답답하면 턱을 0.5 m 올립니다.</li>
+<li>S3-4 블록을 마당 뒤 가장자리(Z +8)로 밀면 −Z로 되돌릴 수 없습니다(R). 그 자리에서는 3D로 높은 길에 오를 수 있지만 문이 닫혀 있어 지름길이 아닙니다.</li>
+<li>S3-3 턱: 내려간 턱의 윗면이 바닥과 같은 높이라, 블록 이동 검사(빈자리 검사)가 턱 윗면에 걸리지 않는지 확인이 필요합니다.</li>
+<li>마당 가장자리로 민 블록은 바깥 면에 설 수 없어 한 방향을 잃습니다. 퍼즐에 필요 없는 쪽으로 밀면 R입니다(원칙 7). 플레이 테스트에서 자주 일어나면 가장자리에 낮은 턱을 둡니다.</li>
+</ul>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>진행 순서</h2>
+<ol>
+<li>이 초안 확정 → 명세 2.2·2.3·3.4·4장, CLAUDE.md 8절 갱신</li>
+<li>룸 연결 코드(RoomExit 도착 체크포인트, 현재 체크포인트 리스폰)</li>
+<li>기존 룸(튜토리얼 L1~L3, 데모 R1~R7, 허브 v3)은 부모째 비활성 <code>Levels_Old</code></li>
+<li>허브를 그레이박스로 배치 (프리팹만, 장식 없이) → 점검 → 플레이</li>
+<li>S1 룸 3개 → 결과 → 허브 복귀까지 한 바퀴 → S2 → S3</li>
+<li>튜토리얼은 허브가 정해진 뒤 (사다리 포함)</li>
+<li>장식·배경은 마지막</li>
+</ol>
+</section>
+
+<script>
+{
+const C={ground:'var(--ground)',high:'var(--ground2)',wall:'var(--wall)',mover:'var(--mover)',block:'var(--block)',plate:'var(--plate)',altar:'var(--altar)',switch:'var(--switch)',lock:'var(--lock)',door:'var(--door)',ladder:'#c89a5a',pad:'var(--pad)',link:'var(--link)'};
+const NAME={ground:'바닥',wall:'벽',mover:'이동 오브젝트',block:'밀 수 있는 블록',plate:'압력판',altar:'차원 제단',switch:'스위치',lock:'잠금 문',door:'입구 / 출구',ladder:'사다리',pad:'점프대',link:'차원 연동 오브젝트'};
+// [종류, x0,x1, z0,z1, y0,y1, 움직인 뒤 {x,z,y}, 라벨]
+const P=(k,x0,x1,z0,z1,y0,y1,b,lab)=>({k,x:[x0,x1],z:[z0,z1],y:[y0,y1],b,lab});
+const hub=[
+P('ground',0,10,-1,1,-2,0,0,'도착'),P('ground',10,40,-8,8,-2,0,0,'광장'),P('ground',22,34,8,12,-2,0),P('ground',22,38,-14,-8,-2,0,0,'블록 마당'),
+P('high',22,28,-3,3,0,1,0,'단'),P('ground',13,15,8,21,-2,0),P('ground',13,21,19,21,-2,0),P('ground',24,26,-23,-14,-2,0),P('ground',24,32,-23,-21,-2,0),
+P('high',44,56,5,11,-2,3,0,'테라스 (높이 3)'),
+P('wall',10,11,-9,-7,0,3,0,'시작 벽'),
+P('mover',41,43,-9,-7,-4.5,-3,{y:[0,1.5]},'계단'),P('mover',24,26,-16,-14,0,4,{y:[6,10]},'문'),
+P('lock',13,15,11,13,0,4),P('lock',52,53,6,10,3,7),P('lock',24,26,-19,-17,0,4),
+P('block',32,34,-9,-7,0,1.5,{x:[34,36],z:[-13,-11]}),P('plate',33.9,36.1,-13.1,-10.9,0,.15),P('switch',33.3,34.7,3.3,4.7,0,.15),
+P('altar',3,5,-1,1,0,.15),P('altar',37,39,-1,1,0,.15),P('altar',16,18,19,21,0,.15),P('altar',48,50,7,9,3,3.15),P('altar',28,30,-23,-21,0,.15),
+P('door',20,21,19.5,20.5,0,3,0,'①'),P('door',55,56,7.5,8.5,3,6,0,'②'),P('door',31,32,-22.5,-21.5,0,3,0,'③')];
+const L=(k,x0,x1,z0,z1,y0,y1,b,lab)=>P(k,x0,x1,z0,z1,y0,y1,b,lab);
+const STAGES=[
+{tag:'S1',name:'제단 + 점프대',rooms:[
+ {t:'1. 뒤로 돌아가기',shape:'라인 → 뒤쪽 마당 → 앞쪽 라인',sol:'2D로 벽(Z 0)에 막힘 → 3D로 뒤쪽 마당 → 마당 제단에서 2D → 앞쪽 라인(Z −4)까지 2 m 점프.',cut:'마당 → 앞쪽 라인: Z 틈 6 m.',
+  p:[L('ground',0,8,-1,1,-2,0),L('wall',8,9,-1,1,-2,5,0,'벽'),L('ground',6,18,3,11,-2,0,0,'마당'),L('ground',20,30,-5,-3,-2,0),L('altar',2,4,-1,1,0,.15),L('altar',14,16,3,5,0,.15),L('door',29,30,-4.5,-3.5,0,3)]},
+ {t:'2. 점프대로 높은 길',shape:'라인 → 마당 → 높은 라인 (점프대 첫 등장)',sol:'2D로 앞 벽에 막힘 → 3D로 마당 → 점프대로 높이 4 길(Z +12) → 높은 제단에서 2D → 1.5 m 단차로 끝 발판. 마당의 낮은 제단으로 2D에 오면 앞 벽에 막힌 막다른 곳.',cut:'마당 → 높은 길: 높이 4 m (점프대만). 높은 길 → 끝 발판: Z 틈 10 m.',
+  p:[L('ground',0,8,-1,1,-2,0),L('wall',12,13,-5,-3,-2,3.5,0,'앞 벽'),L('ground',6,20,3,11,-2,0,0,'마당'),L('pad',15,17,7,9,0,.2,0,'점프대'),L('high',16,26,11,13,2,4,0,'높은 길'),L('high',26,38,-1,1,-2,5.5),
+   L('altar',2,4,-1,1,0,.15),L('altar',9,11,3,5,0,.15),L('altar',20,22,11,13,4,4.15),L('door',37,38,-.5,.5,5.5,8.5)]},
+ {t:'3. 섬의 점프대 (종합)',shape:'라인 → 마당 → 앞 라인 → 높은 길 두 줄 → 맨 앞 끝',sol:'벽 1 → 3D로 마당 → 앞 라인(Z 0)에서 맨 앞 섬(Z −8)의 점프대와 높은 길(Z +12)이 보이지만 둘 다 못 감 → 앞 라인 제단에서 2D → 왼쪽으로 걸어 섬의 점프대 X를 지나면 착시로 튀어 오름(5.5 m) → 높은 길 → 벽 3 → 높은 길 제단에서 3D → 뒤 줄(Z +16)로 벽 3을 돌아감 → 뒤 줄 제단에서 2D → 맨 앞 끝(Z −8). 마당 제단은 미끼(2D로 오면 벽 2에 막힘).',cut:'앞 라인 → 섬: Z 틈 6 m. 섬 ↔ 마당: 멀다. 높은 길(높이 4)은 점프대로만. 벽 2·3은 2D에서만 막음. 뒤 줄 → 끝: Z 틈 22 m.',
+  p:[L('ground',0,10,-1,1,-2,0),L('wall',10,11,-1,1,-2,5,0,'벽 1'),L('ground',6,22,3,13,-2,0,0,'마당'),L('wall',23,24,11,13,-2,5,0,'벽 2'),L('ground',22,34,-1,1,-2,0,0,'앞 라인'),
+   L('ground',24.5,29.5,-9,-7,-2,0,0,'섬'),L('pad',25,27,-9,-7,0,.2,0,'점프대'),L('high',29,40,11,13,2,4,0,'높은 길'),L('wall',36,37,11,13,4,9,0,'벽 3'),L('high',34,44,15,17,2,4),L('high',44,52,-9,-7,-2,4,0,'끝'),
+   L('altar',2,4,-1,1,0,.15),L('altar',18,20,7,9,0,.15),L('altar',31,33,-1,1,0,.15),L('altar',31,33,11,13,4,4.15),L('altar',40,42,15,17,4,4.15),L('door',51,52,-8.5,-7.5,4,7)]}]},
+{tag:'S2',name:'토글 스위치 + 이동 오브젝트 + 차원 연동',rooms:[
+ {t:'1. 문 너머 스위치',shape:'라인 + 뒤쪽 마당 → 앞쪽 라인',sol:'2D로 문에 막힘 → 3D로 뒤쪽 마당 끝 스위치 → 문이 올라감 → 마당 제단에서 2D → 문을 지나 앞쪽 라인(Z −4).',cut:'마당 → 앞쪽 라인: Z 틈 6 m. 문 너머 Z 0에는 바닥 없음.',
+  p:[L('ground',0,16,-1,1,-2,0),L('mover',15,16,-1,1,0,5,{y:[6,11]},'문'),L('ground',6,24,3,11,-2,0,0,'마당'),L('ground',18,32,-5,-3,-2,0),L('switch',21.3,22.7,7.3,8.7,0,.15),
+   L('altar',2,4,-1,1,0,.15),L('altar',9,11,3,5,0,.15),L('door',31,32,-4.5,-3.5,0,3)]},
+ {t:'2. 위로 쌓는 탑',shape:'1층 마당 → 2층 라인 → 3층 (카메라 Y −2 ~ 14)',sol:'1층: 사다리를 앞쪽 방해물이 가림 → 3D로 마당 스위치 → 방해물이 내려감 → 2D로 사다리. 2층: 3D로 뒤 스위치 → 맨 앞(Z −8) 승강 발판이 바닥 아래에서 올라와 2D 계단 → 2D로 3층.',cut:'2층 → 승강 발판: Z 틈 6 m. 내려간 승강 발판은 낙하 높이 아래.',
+  p:[L('ground',0,14,-1,9,-2,0,0,'마당'),L('ladder',11.6,12.4,-.15,.15,0,6.9),L('mover',11,13,-5,-3,1,5,{y:[-9,-5]},'방해물'),
+   L('high',12.4,23,-1,1,5,6),L('high',16,22,3,5,5,6),L('mover',23,27,-9,-7,-11,-10,{y:[6.5,7.5]},'승강'),L('high',27,40,-1,1,8,9),
+   L('switch',6.3,7.7,3.3,4.7,0,.15),L('switch',18.3,19.7,3.3,4.7,6,6.15),L('altar',2,4,-1,1,0,.15),L('altar',8,10,-1,1,0,.15),L('altar',14,16,-1,1,6,6.15),L('door',39,40,-.5,.5,9,12)]},
+ {t:'3. 옮겨 가는 다리',shape:'라인 → 갈라진 마당 두 개 (차원 연동 첫 등장)',sol:'2D: 연동 다리가 Z 0에서 틈을 이음 → 건너면 벽에 막힘. 3D로 바꾸면 다리가 뒤쪽(Z +8)으로 옮겨 가 두 마당 사이를 이음 → 오른쪽 마당 제단에서 2D → 앞쪽 라인. 2D로 건넌 뒤 마당 제단에서 3D로 가도 풀림(두 풀이 모두 연동을 씀).',cut:'두 마당 사이 X 틈 5 m (다리 없이). 마당 → 앞쪽 라인: Z 틈 7 m.',
+  p:[L('ground',0,10,-1,1,-2,0),L('ground',6,11,4,12,-2,0,0,'마당 1'),L('link',11,16,-1,1,-1,0,{z:[7,9]},'연동 다리'),L('ground',16,30,4,12,-2,0,0,'마당 2'),L('wall',21,22,-1,1,-2,5,0,'벽'),L('ground',32,44,-5,-3,-2,0),
+   L('high',34,42,-9,-7,2,4,0,'돌아올 때만'),L('switch',36.3,37.7,-8.7,-7.3,4,4.15),L('mover',39.6,40.2,-8.3,-7.7,4,5,{y:[5,6.5]},'표시기'),
+   L('altar',2,4,-1,1,0,.15),L('altar',17,19,7,9,0,.15),L('altar',25,27,7,9,0,.15),L('door',43,44,-4.5,-3.5,0,3)]},
+ {t:'4. 섬의 스위치 (종합)',shape:'라인 → 마당 1 → 연동 다리 → 마당 2 → 승강 발판 → 높은 끝',sol:'벽 → 3D로 마당 1 → 연동 다리(3D에서만 떠오름) → 마당 2. 승강 발판은 내려가 있고 스위치는 맨 앞 섬(Z −12)이라 3D로 못 감 → 마당 2 제단에서 2D(다리는 가라앉음) → 왼쪽으로 걸어 섬 스위치 X를 밟음 → 승강 발판이 올라옴 → 승강(1.5) → 끝(3). 끝의 문양 문은 S2-3에 묶여 있음 → 되돌아가 S2-3 "돌아올 때만" 턱의 스위치 → 다시 와서 통과.',cut:'마당 1 ↔ 마당 2: X 틈 5 m(다리 없이). 마당 2 → 섬: Z 틈 14 m. 마당 2 → 승강·끝: Z 틈 10 m. S2-3 턱(높이 4)은 앞 라인에서 못 오름, S2-4 왼쪽 출구로 돌아올 때만 도착.',
+  p:[L('ground',0,10,-1,1,-2,0),L('wall',10,11,-1,1,-2,5,0,'벽'),L('ground',6,20,3,13,-2,0,0,'마당 1'),L('link',20,25,7,9,-11,-10,{y:[-1,0]},'연동 다리'),L('ground',25,38,3,13,-2,0,0,'마당 2'),
+   L('ground',26.5,29.5,-13,-11,-2,0,0,'섬'),L('switch',27.3,28.7,-12.7,-11.3,0,.15),L('mover',38,42,-9,-7,-11,-10,{y:[.5,1.5]},'승강'),L('high',42,52,-9,-7,-2,3,0,'끝'),L('lock',47,48,-9,-7,3,8,{y:[9,14]},'문양 문'),
+   L('altar',2,4,-1,1,0,.15),L('altar',14,16,3,5,0,.15),L('altar',34,36,11,13,0,.15),L('door',51,52,-8.5,-7.5,3,6)]}]},
+{tag:'S3',name:'블록 + 압력판 + 앞 기믹 조합',rooms:[
+ {t:'1. 블록 계단',shape:'라인 + 뒤쪽 마당 → 맨 앞 높은 단',sol:'2D로 높이 3 단에 막힘 → 3D로 마당 블록을 +X로 2칸 → 제단에서 2D → 블록(1.5) → 단(3). 블록을 Z로 밀어도 2D에서는 같은 X라 그대로 디딤판(Z 이동은 2D를 바꾸지 않음).',cut:'높은 단은 맨 앞(Z −8)이라 3D로는 Z 틈 10 m.',
+  p:[L('ground',0,10,-1,1,-2,0),L('ground',4,16,3,11,-2,0,0,'마당'),L('block',10,12,3,5,0,1.5,{x:[14,16]}),L('high',16,30,-9,-7,-2,3,0,'단'),
+   L('altar',2,4,-1,1,0,.15),L('altar',6,8,-1,1,0,.15),L('door',29,30,-8.5,-7.5,3,6)]},
+ {t:'2. 마당과 압력판',shape:'깊은 마당 → 문 라인 → 앞쪽 라인',sol:'2D로 문에 막힘 → 3D로 블록을 −Z로 2칸 → 압력판 → 문이 열린 채 → 제단에서 2D → 앞쪽 라인(Z −8).',cut:'2D로 압력판만 밟고 달리면 문까지 10 m(2초) > 닫힘 0.5초.',
+  p:[L('ground',0,16,-8,8,-2,0,0,'마당'),L('ground',16,24,-1,1,-2,0),L('mover',18,19,-1,1,0,4,{y:[6,10]},'문'),L('ground',26,36,-9,-7,-2,0),
+   L('block',7,9,3,5,0,1.5,{z:[-5,-3]}),L('plate',6.9,9.1,-5.1,-2.9,0,.15),L('altar',2,4,-1,1,0,.15),L('altar',21,23,-1,1,0,.15),L('door',35,36,-8.5,-7.5,0,3)]},
+ {t:'3. 길 치우고 올라가기',shape:'마당 + 깊은 문 → 라인 → 점프대 → 높은 라인',sol:'블록이 Z로 가는 길을 턱이 막음 → 스위치로 턱을 내림 → 블록 −Z 2칸 → 압력판 → 마당 깊이 전체를 막던 문이 열림 → 앞쪽 라인 제단에서 2D → 점프대로 높이 4 뒤쪽 라인에 착시 착지.',cut:'문이 Z −8 ~ +8 전체를 막음. 점프대(Z −4) → 높은 라인(Z +4): Z 틈 6 m > 공중 이동 3.8 m.',
+  p:[L('ground',0,8,-1,1,-2,0),L('ground',8,20,-8,8,-2,0,0,'마당'),L('mover',9,13,-1,1,0,1.5,{y:[-1.5,0]},'턱'),L('block',10,12,3,5,0,1.5,{z:[-5,-3]}),L('plate',9.9,12.1,-5.1,-2.9,0,.15),
+   L('switch',15.3,16.7,3.3,4.7,0,.15),L('mover',20,21,-8,8,0,5,{y:[6,11]},'문'),L('ground',21,30,-5,-3,-2,0),L('pad',27,29,-5,-3,0,.2,0,'점프대'),L('high',31,46,3,5,-2,4),
+   L('high',34,44,-5,9,6,8,0,'돌아올 때만'),L('block',38,40,3,5,8,9.5,{z:[-5,-3]}),L('plate',37.9,40.1,-5.1,-2.9,8,8.15),L('altar',41,43,-5,-3,8,8.15),
+   L('altar',2,4,-1,1,0,.15),L('altar',22,24,-5,-3,0,.15),L('door',45,46,3.5,4.5,4,7)]},
+ {t:'4. 블록 하나, 두 자리 (종합)',shape:'라인 → 깊은 마당 → 맨 뒤 높은 길',sol:'2D로 높이 3 벽에 막힘 → 3D로 블록을 +X로 밀면 2D 디딤판(X 18 ~ 22)은 되지만 높은 길의 문이 닫혀 있음 → 압력판이 디딤판과 같은 X(20 ~ 22)에 있음 → 블록을 −Z로 2칸 밀어 압력판에 올리면 디딤판 겸 문 열기 → 마당 앞 제단에서 2D → 블록(1.5) → 높은 길(3). 끝의 문양 문은 S3-3에 묶여 있음 → 되돌아가 S3-3 "돌아올 때만" 턱의 블록을 압력판으로 → 다시 와서 통과.',cut:'마당 → 높은 길: 높이 3. 블록 시작(X 14 ~ 16) 위에서 높은 길까지 X 틈 6 m. 블록을 Z +8로 밀면 3D로 높은 길에 오르지만 문이 닫혀 있음(압력판이 비어서). 압력판만 밟고 달리면 문까지 9 m.',
+  p:[L('ground',0,8,-1,1,-2,0),L('ground',8,26,-9,9,-2,0,0,'마당'),L('block',14,16,3,5,0,1.5,{x:[20,22],z:[-5,-3]}),L('plate',19.9,22.1,-5.1,-2.9,0,.15),L('high',22,40,11,13,-2,3,0,'높은 길'),
+   L('mover',30,31,11,13,3,8,{y:[9,14]},'문'),L('lock',35,36,11,13,3,8,{y:[9,14]},'문양 문'),
+   L('altar',2,4,-1,1,0,.15),L('altar',10,12,-9,-7,0,.15),L('altar',24,26,11,13,3,3.15),L('door',39,40,11.5,12.5,3,6)]}]}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function bounds(list,a){let lo=1e9,hi=-1e9;for(const p of list){const r=[p[a],p.b&&p.b[a]].filter(Boolean);for(const v of r){lo=Math.min(lo,v[0]);hi=Math.max(hi,v[1])}}return[lo,hi]}
+function rect(x,y,w,h,fill,extra=''){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:${fill}" ${extra}/>`}
+// view 'top' = X·Z (위가 +Z), 'front' = X·Y (모든 깊이 겹침, 먼 것부터 그림)
+function draw(id,list,view,s){
+ const el=document.getElementById(id),pad=1.5,v2=view==='top'?'z':'y';
+ const[x0,x1]=bounds(list,'x'),[v0,v1]=bounds(list,v2);
+ const W=(x1-x0+2*pad)*s,H=(v1-v0+2*pad)*s,X=x=>(x-x0+pad)*s,V=v=>(v1-v+pad)*s;
+ const order=view==='top'?[...list].sort((a,b)=>a.y[1]-b.y[1]):[...list].sort((a,b)=>b.z[0]-a.z[0]);
+ let g='';
+ // 격자: 4 m (top은 Z 4의 배수 줄을 진하게)
+ for(let x=Math.ceil(x0/4)*4;x<=x1;x+=4)g+=`<line x1="${X(x)}" x2="${X(x)}" y1="0" y2="${H}" stroke="#ffffff" stroke-opacity=".05"/>`;
+ for(let v=Math.ceil(v0/4)*4;v<=v1;v+=4)g+=`<line y1="${V(v)}" y2="${V(v)}" x1="0" x2="${W}" stroke="#ffffff" stroke-opacity="${view==='top'?.12:.05}"/>`+(view==='top'?`<text x="4" y="${V(v)-3}" font-size="${s*.8}" fill="#9fb0c6">Z ${v}</text>`:'');
+ if(view==='front')g+=`<line x1="0" x2="${W}" y1="${V(0)}" y2="${V(0)}" stroke="#ffffff" stroke-opacity=".18"/>`;
+ for(const p of order){
+  const r=p[v2],fill=C[p.k],x=X(p.x[0]),w=(p.x[1]-p.x[0])*s,y=V(r[1]),h=(r[1]-r[0])*s;
+  const edge=p.k==='ground'||p.k==='high'?'stroke="#0e1828" stroke-opacity=".5"':'stroke="#0e1828" stroke-width="1"';
+  g+=rect(x,y,w,h,fill,edge);
+  if(p.b){const bx=p.b.x||p.x,br=p.b[v2]||r;g+=rect(X(bx[0]),V(br[1]),(bx[1]-bx[0])*s,(br[1]-br[0])*s,'none;stroke:'+fill,`stroke-width="2" stroke-dasharray="5 4"`);
+   g+=`<line x1="${x+w/2}" y1="${y+h/2}" x2="${X((bx[0]+bx[1])/2)}" y2="${V((br[0]+br[1])/2)}" style="stroke:${fill}" stroke-width="1.5" marker-end="url(#ah-${id})"/>`}
+ }
+ for(const p of order){if(!p.lab||(view==='front'&&!['mover','wall','door','link','pad'].includes(p.k)))continue;const r=p[v2],cx=X((p.x[0]+p.x[1])/2);
+  const small=p.k==='door';const y=small?V(r[1])-4:V(r[1])+ (view==='top'?Math.min((r[1]-r[0])*s/2+4,s*1.6):-4);
+  g+=`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${s*(small?1.1:.95)}" font-weight="600" fill="#e8eef6" paint-order="stroke" stroke="#0e1828" stroke-width="3">${esc(p.lab)}</text>`}
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ el.innerHTML=`<defs><marker id="ah-${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e8eef6"/></marker></defs>`+g;
+}
+draw('hubTop',hub,'top',14);draw('hubFront',hub,'front',14);
+document.getElementById('stages').innerHTML=STAGES.map((st,i)=>`<h3 style="margin:22px 0 10px"><span class="tag">${st.tag}</span>${st.name}</h3><div class="cards">`+st.rooms.map((r,j)=>`<div class="sheet"><h3>${r.t}</h3><p class="note" style="margin:0 0 6px">${r.shape}</p><svg id="r${i}${j}t" role="img" aria-label="${r.t} 평면도"></svg><svg id="r${i}${j}f" role="img" aria-label="${r.t} 정면도" style="margin-top:6px"></svg><p style="margin-top:8px">${r.sol}</p><p class="note">막은 지름길: ${r.cut}</p></div>`).join('')+'</div>').join('');
+STAGES.forEach((st,i)=>st.rooms.forEach((r,j)=>{draw(`r${i}${j}t`,r.p,'top',8);draw(`r${i}${j}f`,r.p,'front',8)}));
+document.getElementById('legend').innerHTML=Object.keys(NAME).map(k=>`<li><i style="background:${C[k]}"></i>${NAME[k]}</li>`).join('')+'<li>점선 = 움직인 뒤</li>';
+}
+</script>
+</body>
+</html>

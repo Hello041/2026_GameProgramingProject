@@ -3,8 +3,9 @@ using UnityEngine;
 // 룸 부모 오브젝트에 붙인다. 리셋 단위이며, 퍼즐 오브젝트는 자기 부모 중 가장 가까운 Room에 속한다.
 public class Room : MonoBehaviour
 {
-    [Tooltip("진행 순서. 체크포인트를 지날 때는 더 뒤 순서일 때만 현재 룸이 바뀐다")]
+    [Tooltip("진행 순서. 가장 앞이 시작 룸이다")]
     [SerializeField] private int order;
+    [Tooltip("첫 체크포인트 (시작 룸·도착 체크포인트를 비운 출구가 쓴다). 다른 입구의 체크포인트는 룸 자식으로 두기만 한다")]
     [SerializeField] private Checkpoint checkpoint;
     [Tooltip("이 룸의 가장 낮은 바닥보다 충분히 아래인 높이 (월드 Y)")]
     [SerializeField] private float fallHeight = -10f;

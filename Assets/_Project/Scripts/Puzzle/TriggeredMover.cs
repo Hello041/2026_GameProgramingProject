@@ -140,7 +140,12 @@ public class TriggeredMover : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        if (!GameRoot.Instance.ShouldResetPuzzle(room, scope)) return;
+        if (GameRoot.Instance.ShouldResetPuzzle(room, scope)) SnapToA();
+    }
+
+    // 차원 연동 오브젝트는 낙하 리스폰에서도 A로 돌아간다.
+    public void SnapToA()
+    {
         IsBusy = false;
         started = false;
         atB = false;

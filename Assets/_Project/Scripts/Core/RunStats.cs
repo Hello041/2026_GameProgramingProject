@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class RunStats : MonoBehaviour, IResettable
@@ -9,11 +10,14 @@ public class RunStats : MonoBehaviour, IResettable
     public float ElapsedTime { get; private set; }
     public int DimensionSwitchCount { get; private set; }
     public int FallCount { get; private set; }
-    public Room CurrentRoom { get; private set; }
+    // 리스폰 위치. 마지막으로 지났거나 룸 출구로 도착한 체크포인트 (순서 비교 없음: 룸을 양방향으로 오간다)
+    public Checkpoint CurrentCheckpoint { get; private set; }
+    public Room CurrentRoom => CurrentCheckpoint.Room;
     // 룸이 순간이동으로 떨어져 있어 현재 룸 높이만 쓴다.
     public float FallHeight => CurrentRoom.FallHeight;
 
     private Room startRoom;
+    private readonly List<Checkpoint> checkpoints = new();
 
     private void Awake()
     {
@@ -22,8 +26,11 @@ public class RunStats : MonoBehaviour, IResettable
 
         startRoom = rooms[0];
         foreach (Room room in rooms)
+        {
             if (room.Order < startRoom.Order) startRoom = room;
-        CurrentRoom = startRoom;
+            checkpoints.AddRange(room.GetComponentsInChildren<Checkpoint>(true));
+        }
+        CurrentCheckpoint = startRoom.Checkpoint;
         WarnUnlistedRooms();
     }
 
@@ -60,18 +67,13 @@ public class RunStats : MonoBehaviour, IResettable
 
     public void AddFall() => FallCount++;
 
-    public void EnterRoom(Room room)
-    {
-        if (room.Order > CurrentRoom.Order) CurrentRoom = room;
-    }
-
-    // 룸 출구: 순서 규칙 없이 출구가 정한 도착 룸으로 바꾼다.
-    public void MoveToRoom(Room room) => CurrentRoom = room;
+    // 체크포인트 통과와 룸 출구 도착이 함께 쓴다.
+    public void PassCheckpoint(Checkpoint checkpoint) => CurrentCheckpoint = checkpoint;
 
     public bool IsInCheckpointSafeZone(Bounds bounds)
     {
-        foreach (Room room in rooms)
-            if (room.Checkpoint.OverlapsSafeZone(bounds)) return true;
+        foreach (Checkpoint checkpoint in checkpoints)
+            if (checkpoint.OverlapsSafeZone(bounds)) return true;
         return false;
     }
 
@@ -81,6 +83,6 @@ public class RunStats : MonoBehaviour, IResettable
         ElapsedTime = 0f;
         DimensionSwitchCount = 0;
         FallCount = 0;
-        CurrentRoom = startRoom;
+        CurrentCheckpoint = startRoom.Checkpoint;
     }
 }
