@@ -85,7 +85,9 @@ public class DimensionFX : MonoBehaviour, IResettable
     // to2D: 풀어내기부터 2D 팔레트(24색)를 켤지
     private IEnumerator Play(float from, float to, bool to2D, float startTime)
     {
-        if (startTime <= 0f) sfx.PlayOneShot(fillClip);
+        // 타이틀의 자동 전환(TitleDimensionLoop)은 소리 없이 보여 준다.
+        bool quiet = GameRoot.Instance.State == GameState.Ready;
+        if (startTime <= 0f && !quiet) sfx.PlayOneShot(fillClip);
         bool released = false;
         float grid = transition.GridPixelSize;
         float alpha = transition.GridLineAlpha;
@@ -111,7 +113,7 @@ public class DimensionFX : MonoBehaviour, IResettable
                 if (!released)
                 {
                     released = true;
-                    sfx.PlayOneShot(to2D ? release2DClip : release3DClip);
+                    if (!quiet) sfx.PlayOneShot(to2D ? release2DClip : release3DClip);
                     Shader.SetGlobalFloat(PaletteBlendId, to2D ? 1f : 0f);
                 }
                 SetLayers(to, 0f, grid, alpha);

@@ -283,3 +283,15 @@
 2. 확인 창 `NewGameConfirm`: `PausePanel` 복제(Canvas 맨 아래 — `ReadyPanel`은 100×100이라 그 안에선 어두운 배경이 화면을 못 덮음, 꺼 둠), 문구 + [예](`SetActive(false)` + GameRoot `NewGame`)·[아니요](`SetActive(false)`).
 3. `StatePanelSwitcher`: Start Button ← `StartButton`, Saved Game Buttons ← `SavedGameButtons`.
 4. 씬 저장.
+
+
+### 타이틀 배경 (2026-12-12, 사용자 요청, MCP)
+
+- 타이틀 화면에서 메인 카메라가 `Levels/Title/TitleView` 자리에 3D 렌즈(FOV 35)로 선다(`CameraController.titleView`). 카메라를 하나 더 두지 않아 렌더러·도트 설정이 그대로다. 게임을 시작하면 전체 리셋이 플레이어 자리로 다시 붙인다.
+- 타이틀 전용 장면 `Levels/Title`(X −500, 플레이 중엔 안 보이는 곳): 허브 `Background`·`Abyss` 복사본, 떠 있는 섬 3개(`TerrainChunk`, 절벽 `visualSkirt` 14), 겉모습만 복사한 제단·포탈 깃발(빛 조각)·캐릭터(Owlet 정지 프레임, 카메라 쪽으로 Y 35° 회전). 룸이 아니라 `RoomDecorCulling`에 안 넣었다(항상 켜짐).
+- `TitleView`: 회전 (25, 35, 0), 초점 (−475, 0.5, 2)에서 34 m. 위쪽 제목 글자·아래쪽 버튼 자리를 비우게 잡았다.
+- 제목 글자·양옆 장식 Y 260 → 200 (사용자 요청).
+- **타이틀 2D↔3D 자동 전환** (사용자 요청): `Dimension/TitleDimensionLoop.cs`(GameRoot에 붙음)가 타이틀 동안 `holdTime`(5초, 교수님 확인용으로 짧게)마다 실제 차원 전환을 요청한다. 카메라는 타이틀에서 플레이어 대신 `TitleView`(3D)·`TitleView2D`(직교, 섬 정면 Z −60) 사이를 보간한다. 전환 연출(격자·빛·그림자)은 게임과 같고, 타이틀에서만 효과음을 끈다(`DimensionFX`).
+- 카메라 올림·천천히 움직이기 (사용자 요청): 3D 시점 각도 25° → 32°(더 내려다봄, 화면 위 하늘 띠도 사라짐). `Levels/Title`의 `Animation`(legacy)이 `Art/Title/TitleCameraDrift.anim`(24초 반복)으로 `Orbit3D`(3D 시점 부모, 옆으로 ±1.5 m·위로 0.6 m)·`Pan2D`(2D 시점 부모, 옆으로 ±0.8 m)를 움직인다. 카메라는 매 프레임 이 자리를 읽고, 2D는 도트 격자에 맞춘다(`SnapToDots`).
+- 섬은 2D에서 딱 이어지지 않게 둔다: 착시 다리의 "아하"는 튜토리얼 몫(설계 원칙 3).
+- 확인(MCP, 플레이 모드 프레임 단위): 5초마다 전환, 3D 차례는 빛·그림자·안개 켜짐. 3D 차례에 [게임 시작] → 2D·카메라·플레이어·전역 셰이더 값(픽셀 6, 2D 팔레트, 빛 0) 모두 정상, 오류 없음.

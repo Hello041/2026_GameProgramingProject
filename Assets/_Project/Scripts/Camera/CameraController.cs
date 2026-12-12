@@ -10,6 +10,10 @@ public class CameraController : MonoBehaviour, IResettable
     [SerializeField] private DimensionTransitionConfig transition;
     [SerializeField] private CameraPreset preset2D;
     [SerializeField] private CameraPreset preset3D;
+    [Tooltip("타이틀 화면 3D 시점(원근). 씬에서 이 오브젝트의 위치·회전으로 장면을 정한다")]
+    [SerializeField] private Transform titleView;
+    [Tooltip("타이틀 화면 2D 시점(직교). 타이틀은 2D·3D를 번갈아 보여 준다(TitleDimensionLoop)")]
+    [SerializeField] private Transform titleView2D;
 
     private CameraPreset current;
     private Vector3 followPoint;
@@ -25,7 +29,7 @@ public class CameraController : MonoBehaviour, IResettable
     private void Awake()
     {
         if (cam == null || target == null || dimensionMode == null || transition == null
-            || preset2D == null || preset3D == null)
+            || preset2D == null || preset3D == null || titleView == null || titleView2D == null)
             Debug.LogError("CameraController: 인스펙터 참조가 비어 있습니다.", this);
 
         current = preset2D;
@@ -45,6 +49,17 @@ public class CameraController : MonoBehaviour, IResettable
 
     private void LateUpdate()
     {
+        // 타이틀 배경. 게임을 시작하면 전체 리셋(OnReset)이 플레이어 자리로 다시 붙인다.
+        if (GameRoot.Instance.State == GameState.Ready)
+        {
+            if (transitionRoutine != null) return;
+            current.ApplyLens(cam);
+            Transform view = TitleView(current);
+            // 타이틀 시점은 애니메이션으로 천천히 움직인다. 2D는 도트가 떨리지 않게 격자에 맞춘다.
+            transform.SetPositionAndRotation(SnapToDots(view.position), view.rotation);
+            return;
+        }
+
         // 리셋 순서상 플레이어가 아직 옮겨지지 않았을 수 있어, 스냅은 다음 LateUpdate에서 한다.
         if (snapPending)
         {
@@ -120,6 +135,8 @@ public class CameraController : MonoBehaviour, IResettable
         followPoint = new Vector3(t.x, y, t.z);
     }
 
+    private Transform TitleView(CameraPreset preset) => preset == preset2D ? titleView2D : titleView;
+
     private void HandleSwitchStarted(Dimension mode, float targetZ)
     {
         if (transitionRoutine != null) StopCoroutine(transitionRoutine);
@@ -146,9 +163,10 @@ public class CameraController : MonoBehaviour, IResettable
             }
 
             float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(transition.BlendStart, transition.BlendEnd, time));
+            bool title = GameRoot.Instance.State == GameState.Ready;
             transform.SetPositionAndRotation(
-                Vector3.Lerp(fromPosition, TargetPosition(to), k),
-                Quaternion.Slerp(fromRotation, to.Rotation, k));
+                Vector3.Lerp(fromPosition, title ? TitleView(to).position : TargetPosition(to), k),
+                Quaternion.Slerp(fromRotation, title ? TitleView(to).rotation : to.Rotation, k));
             yield return null;
         }
 
