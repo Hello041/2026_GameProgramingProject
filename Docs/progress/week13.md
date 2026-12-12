@@ -270,3 +270,16 @@
 - `WorldLit.shader`: `_WindStrength`·`_WindSpeed`(기본 0 = 안 흔들림), 모든 패스에서 같은 위치. 플레이 구역 풀·꽃 68개만 `M_Kenney_Forest_Wind`·`M_Kenney_Platformer_Wind`(세기 2.5)로 교체. 배경 나무는 정적 배칭이라 오브젝트 공간이 없어 제외.
 - 셰이더 위 오래된 TODO(디더 투명화, 이미 완료) 주석 정리.
 - 먼지 고침(사용자 피드백: 티가 안 남, 사라질 때 흰색): `Dust`가 `Player` 레이어라 땅에 묻히면 흰 실루엣으로 그려졌음 → Default 레이어. 중력 0, 불투명 흙색, 크기 0.25~0.45 m로 옆으로 퍼지며 줄어 사라짐, 점프·착지 16알, 걷기 0.08초 간격(Player 프리팹 값).
+
+### 타이틀 [튜토리얼] 버튼 (2026-12-12, 사용자 요청)
+
+- 진행이 저장되면 [게임 시작]이 허브에서 시작해 튜토리얼을 다시 볼 수 없었음. `GameRoot.StartTutorial()` 추가: 진행과 관계없이 튜토리얼 첫 룸에서 시작(`RunStats.MoveToStart(tutorial)`). 진행 저장은 바뀌지 않는다. 명세 2.2 Ready 반영.
+- 타이틀 버튼 나눔: 진행 0이면 [게임 시작], 1 이상이면 `SavedGameButtons` 묶음([이어하기]·[새로 하기]·[튜토리얼]) (`StatePanelSwitcher`). [새로 하기]는 확인 창 → `GameRoot.NewGame()` → `RunStats.ClearProgress()`(우리 키만 삭제, `F4`도 이걸로 바꿈 — `DeleteAll`은 Unity 해상도 설정까지 지움). 명세 6장 "진행 초기화" 해결.
+- 사람이 할 작업(MCP 연결 안 됨): 아래 "타이틀 버튼 배치" 단계.
+
+#### 타이틀 버튼 배치 (사람이 할 작업)
+
+1. `ReadyPanel` 아래 Create Empty `SavedGameButtons`(가운데, 0,0). 그 안에 `ContinueButton`(이어하기, Y −230, `StartGame`), `NewGameButton`(새로 하기, Y −320, `NewGameConfirm.SetActive(true)`), `TutorialButton`(튜토리얼, Y −410, `StartTutorial`). `StartButton`(게임 시작, Y −260)은 밖에.
+2. 확인 창 `NewGameConfirm`: `PausePanel` 복제(Canvas 맨 아래 — `ReadyPanel`은 100×100이라 그 안에선 어두운 배경이 화면을 못 덮음, 꺼 둠), 문구 + [예](`SetActive(false)` + GameRoot `NewGame`)·[아니요](`SetActive(false)`).
+3. `StatePanelSwitcher`: Start Button ← `StartButton`, Saved Game Buttons ← `SavedGameButtons`.
+4. 씬 저장.

@@ -94,7 +94,9 @@ public class RunStats : MonoBehaviour, IResettable
     public void AddFall() => FallCount++;
 
     // [게임 시작] 위치: 처음 = 시작 룸의 체크포인트(튜토리얼이 없으면 허브 도착 지점), 그 뒤 = 허브 중앙.
-    public void MoveToStart() => CurrentCheckpoint = ClearedSections == 0 ? startRoom.Checkpoint : hubCenter;
+    // [튜토리얼]은 진행과 관계없이 시작 룸에서 시작한다.
+    public void MoveToStart(bool tutorial) =>
+        CurrentCheckpoint = tutorial || ClearedSections == 0 ? startRoom.Checkpoint : hubCenter;
 
     public void StartStage()
     {
@@ -109,6 +111,14 @@ public class RunStats : MonoBehaviour, IResettable
         if (ClearedSections == section - 1) PlayerPrefs.SetInt(ClearedKey, section);
         float best = BestTime(section);
         if (section >= 2 && (best == 0f || ElapsedTime < best)) PlayerPrefs.SetFloat(BestTimeKey + section, ElapsedTime);
+        PlayerPrefs.Save();
+    }
+
+    // [새로 하기]·디버그 F4. 해상도 등 Unity 설정도 PlayerPrefs에 있어 DeleteAll 대신 우리 키만 지운다.
+    public void ClearProgress()
+    {
+        PlayerPrefs.DeleteKey(ClearedKey);
+        for (int s = 2; s <= finalSection; s++) PlayerPrefs.DeleteKey(BestTimeKey + s);
         PlayerPrefs.Save();
     }
 

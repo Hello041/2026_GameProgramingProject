@@ -18,7 +18,7 @@ public class DebugKeys : MonoBehaviour
         if (keyboard.f2Key.wasPressedThisFrame) GameRoot.Instance.RestartGame();
         if (keyboard.f4Key.wasPressedThisFrame)
         {
-            PlayerPrefs.DeleteAll();
+            GameRoot.Instance.Stats.ClearProgress();
             Debug.Log("DebugKeys: 진행·기록 초기화");
         }
         if (keyboard.f5Key.wasPressedThisFrame)

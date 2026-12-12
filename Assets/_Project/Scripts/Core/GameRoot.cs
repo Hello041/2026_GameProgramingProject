@@ -99,6 +99,22 @@ public class GameRoot : MonoBehaviour
         SetState(GameState.Playing);
     }
 
+    // 타이틀 [새로 하기] (확인 창 [예]): 진행·기록을 지우고 튜토리얼부터 시작한다.
+    public void NewGame()
+    {
+        if (State != GameState.Ready) return;
+        runStats.ClearProgress();
+        StartGame();
+    }
+
+    // 타이틀 [튜토리얼]: 진행과 관계없이 튜토리얼 첫 룸에서 시작한다. 진행 저장은 그대로(다시 깨도 안 바뀜).
+    public void StartTutorial()
+    {
+        if (State != GameState.Ready) return;
+        FullReset(true);
+        SetState(GameState.Playing);
+    }
+
     // 스테이지 마지막 포탈. 클리어를 저장하고 결과를 잠깐 보여 준 뒤 허브로 간다. 최종 스테이지는 버튼으로 넘어간다.
     public void ClearGame()
     {
@@ -158,9 +174,9 @@ public class GameRoot : MonoBehaviour
     }
 
     // 시작 위치를 진행 저장으로 정한 뒤 전부 초기화한다.
-    private void FullReset()
+    private void FullReset(bool tutorial = false)
     {
-        runStats.MoveToStart();
+        runStats.MoveToStart(tutorial);
         ResetAll(ResetScope.Full);
     }
 
