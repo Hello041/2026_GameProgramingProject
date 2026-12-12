@@ -5,6 +5,8 @@ public class Room : MonoBehaviour
 {
     [Tooltip("진행 순서. 가장 앞이 시작 룸이다")]
     [SerializeField] private int order;
+    [Tooltip("구간 = 진행 저장 단계: 0 허브, 1 튜토리얼, 2 S1, 3 S2, 4 S3, 5 S4")]
+    [SerializeField] private int section;
     [Tooltip("첫 체크포인트 (시작 룸·도착 체크포인트를 비운 출구가 쓴다). 다른 입구의 체크포인트는 룸 자식으로 두기만 한다")]
     [SerializeField] private Checkpoint checkpoint;
     [Tooltip("이 룸의 가장 낮은 바닥보다 충분히 아래인 높이 (월드 Y)")]
@@ -13,6 +15,8 @@ public class Room : MonoBehaviour
     [SerializeField] private Bounds cameraBounds;
 
     public int Order => order;
+    public int Section => section;
+    public bool IsStage => section >= 2;
     public Checkpoint Checkpoint => checkpoint;
     public float FallHeight => fallHeight;
     public bool HasCameraBounds => cameraBounds.size.x > 0f && cameraBounds.size.y > 0f;

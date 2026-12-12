@@ -18,6 +18,8 @@ public class TerrainChunk : MonoBehaviour
     [SerializeField, Min(0)] private int depth;
     [Tooltip("켜면 높이 대신 소속 룸 카메라 경계 아래 끝까지 채운다(덩어리를 위아래로 옮기면 따라 바뀜)")]
     [SerializeField] private bool fillToRoomBottom;
+    [Tooltip("겉모습만 아래로 더 늘리는 깊이 (m). 콜라이더는 그대로. 아래에 길·리프트가 없는 덩어리를 절벽처럼 보이게 할 때만")]
+    [SerializeField, Min(0)] private int visualSkirt;
     [SerializeField] private bool topDecoration = true;
     [Tooltip("장식 배치를 바꾼다. 같으면 다시 채워도 같은 배치")]
     [SerializeField] private int seed;
@@ -36,9 +38,10 @@ public class TerrainChunk : MonoBehaviour
         EditorApplication.delayCall += () => { if (this != null) Rebuild(false); };
     }
 
+    // 편집 모드에서 값이 바뀌었는지 매번 본다(같으면 키 비교만). MCP처럼 OnValidate 없이 값을 바꿔도 다시 채워지게.
     private void Update()
     {
-        if (!Application.isPlaying && fillToRoomBottom) Rebuild(false);
+        if (!Application.isPlaying) Rebuild(false);
     }
 
     [ContextMenu("다시 채우기")]
@@ -59,7 +62,7 @@ public class TerrainChunk : MonoBehaviour
 
         int h = EffectiveHeight();
         float d = depth > 0 ? depth : tiles.Depth;
-        string key = $"{width}x{h}x{d}|{topDecoration}|{seed}|{tiles.name}";
+        string key = $"{width}x{h}x{d}|{visualSkirt}|{topDecoration}|{seed}|{tiles.name}";
         if (!force && key == builtKey) return;
         if (!CanClearDecorations()) return;
 
@@ -69,7 +72,7 @@ public class TerrainChunk : MonoBehaviour
         body.transform.localPosition = Vector3.zero;
         body.transform.localRotation = Quaternion.identity;
         body.transform.localScale = Vector3.one;
-        body.sharedMesh = SlicedMesh(width, h, d);
+        body.sharedMesh = SlicedMesh(width, h + visualSkirt, d);
 
         for (int i = decorations.childCount - 1; i >= 0; i--) DestroyImmediate(decorations.GetChild(i).gameObject);
         if (topDecoration && tiles.TopDecorations.Length > 0)

@@ -37,9 +37,15 @@ Material:
     - _Cutoff: 0.5
     - _DitherFade: 0
     - _PixelsPerMeter: 16
+    - _SideShade: 0
+    - _SideShadeRange: 3
+    - _SideShadeStrength: 0.5
+    - _SideShadeTop: 0
     - _StencilRef: 0
+    - _TopEdgeHeight: 1
+    - _TopEdgeOnTop: 0
     - _WorldTile: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.45, b: 0.45, a: 1}
+    - _BaseColor: {r: 1, g: 0.3, b: 0.3, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

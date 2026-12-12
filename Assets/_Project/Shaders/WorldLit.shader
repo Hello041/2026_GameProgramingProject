@@ -23,11 +23,16 @@ Shader "Game/WorldLit"
         [IntRange] _StencilRef("Stencil Ref", Range(0, 255)) = 0
         // 켜면 옆면(수평 법선)을 월드 Y가 _SideShadeTop보다 아래로 갈수록 _SideShadeRange에 걸쳐 _SideShadeStrength까지 어둡게 한다.
         [Toggle(_SIDE_SHADE)] _SideShade("Side Shade By World Y", Float) = 0
+        // 켜면 그림자·SSAO를 받지 않는다(장식 숲처럼 화면을 많이 덮는 배경: 3D 픽셀 비용 절약).
+        [Toggle(_BACKDROP)] _Backdrop("Backdrop (No Shadow / AO)", Float) = 0
         _SideShadeTop("Side Shade Start Y (world)", Float) = 0
         _SideShadeRange("Side Shade Range (m)", Float) = 3
         _SideShadeStrength("Side Shade Strength", Range(0, 1)) = 0.5
-        // TODO(13주차): 가림 오브젝트 디더 투명화
+        // 가림 투명화 (OcclusionFader가 렌더러별로 넣음)
         _DitherFade("Dither Fade", Range(0, 1)) = 0
+        // 풀·꽃 흔들림 (m, 오브젝트 높이 1 m에서). 0이면 안 흔들림. 정적 배칭 오브젝트에는 쓰지 않는다(오브젝트 공간이 사라짐).
+        _WindStrength("Wind Strength", Float) = 0
+        _WindSpeed("Wind Speed", Float) = 1.5
     }
 
     SubShader
@@ -51,6 +56,8 @@ Shader "Game/WorldLit"
             float _SideShadeTop;
             float _SideShadeRange;
             half _SideShadeStrength;
+            float _WindStrength;
+            float _WindSpeed;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -62,6 +69,27 @@ Shader "Game/WorldLit"
             #if defined(_ALPHATEST_ON)
             clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
             #endif
+        }
+
+        // 바람: 위로 갈수록 많이(높이 제곱) X·Z로 흔든다. 위상은 오브젝트 위치로 달라 한 포기씩 따로 흔들린다.
+        // 모든 패스가 같은 위치를 써야 깊이·그림자가 어긋나지 않는다.
+        float3 WindWS(float3 positionOS)
+        {
+            float3 positionWS = TransformObjectToWorld(positionOS);
+            float3 origin = TransformObjectToWorld(float3(0, 0, 0));
+            float phase = _Time.y * _WindSpeed + origin.x * 0.7 + origin.z * 0.4;
+            float bend = _WindStrength * positionOS.y * positionOS.y;
+            positionWS.x += sin(phase) * bend;
+            positionWS.z += sin(phase * 0.8 + 1.3) * bend * 0.5;
+            return positionWS;
+        }
+
+        // 가림 투명화(OcclusionFader가 렌더러별로 넣음): 4x4 베이어 디더로 _DitherFade 비율만큼 픽셀을 버린다.
+        void ClipDither(float4 positionCS)
+        {
+            static const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+            uint2 p = (uint2)positionCS.xy % 4;
+            clip((bayer[p.y * 4 + p.x] + 0.5) / 16 - _DitherFade);
         }
         ENDHLSL
 
@@ -82,6 +110,7 @@ Shader "Game/WorldLit"
             #pragma shader_feature_local_fragment _WORLD_TILE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _SIDE_SHADE
+            #pragma shader_feature_local_fragment _BACKDROP
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
@@ -107,12 +136,12 @@ Shader "Game/WorldLit"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS = position.positionCS;
-                output.positionWS = position.positionWS;
+                float3 positionWS = WindWS(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
-                output.fogFactor = ComputeFogFactor(position.positionCS.z);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
 
@@ -125,6 +154,7 @@ Shader "Game/WorldLit"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipDither(input.positionCS);
                 ClipAlpha(input.uv);
                 #if defined(_WORLD_TILE)
                 // shortcut: 회전 없는 상자만 가정(윗면 = 오브젝트 원점 + 높이 절반), 회전 오브젝트가 생기면 바꾼다.
@@ -154,11 +184,17 @@ Shader "Game/WorldLit"
                 #endif
 
                 float3 normalWS = normalize(input.normalWS);
+                #if defined(_BACKDROP)
+                Light mainLight = GetMainLight();
+                half3 diffuse = mainLight.color * saturate(dot(normalWS, mainLight.direction));
+                half3 ambient = SampleSH(normalWS);
+                #else
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
                 half3 diffuse = mainLight.color * saturate(dot(normalWS, mainLight.direction))
                     * mainLight.shadowAttenuation * ao.directAmbientOcclusion;
                 half3 ambient = SampleSH(normalWS) * ao.indirectAmbientOcclusion;
+                #endif
                 half3 lit = albedo * (ambient + diffuse);
 
                 half3 color = lerp(albedo, lit, _LightingBlend);
@@ -195,7 +231,7 @@ Shader "Game/WorldLit"
 
             Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 uv : TEXCOORD0)
             {
-                float3 positionWS = TransformObjectToWorld(positionOS.xyz);
+                float3 positionWS = WindWS(positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(normalOS);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 lightDirection = normalize(_LightPosition - positionWS);
@@ -244,13 +280,14 @@ Shader "Game/WorldLit"
             Varyings Vert(float4 positionOS : POSITION, float2 uv : TEXCOORD0)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(WindWS(positionOS.xyz));
                 output.uv = TRANSFORM_TEX(uv, _BaseMap);
                 return output;
             }
 
             half Frag(Varyings input) : SV_Target
             {
+                ClipDither(input.positionCS);
                 ClipAlpha(input.uv);
                 return 0;
             }
@@ -280,7 +317,7 @@ Shader "Game/WorldLit"
             Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 uv : TEXCOORD0)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(WindWS(positionOS.xyz));
                 output.normalWS = TransformObjectToWorldNormal(normalOS);
                 output.uv = TRANSFORM_TEX(uv, _BaseMap);
                 return output;
@@ -288,6 +325,7 @@ Shader "Game/WorldLit"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipDither(input.positionCS);
                 ClipAlpha(input.uv);
                 return half4(NormalizeNormalPerPixel(input.normalWS), 0);
             }

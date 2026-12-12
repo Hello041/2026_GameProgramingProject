@@ -44,11 +44,17 @@ public class PlayerController : MonoBehaviour, IResettable
         sensor.Altar != null && IsGrounded && !IsClimbing
         && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsTransitioning;
 
+    public RoomExit Entrance => sensor.Entrance;
+    public TutorialHint Hint => sensor.Hint;
+    // 허브 입구 위에서 E로 들어갈 수 있는 상태 (제단이 겹치면 제단이 먼저).
+    public bool CanEnter =>
+        sensor.Entrance != null && !sensor.Entrance.Locked && sensor.Altar == null && IsGrounded && !IsClimbing
+        && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsTransitioning;
+
     public event Action Jumped;
     // 3D→2D 전환이 겹침 검사에 막혔을 때
     public event Action SwitchBlocked;
 
-    private Vector3 startPosition;
     private Vector2 moveInput;
     private float jumpPressedTime = float.NegativeInfinity;
     private bool jumpPressedInAir;
@@ -67,7 +73,6 @@ public class PlayerController : MonoBehaviour, IResettable
             || viewCamera == null || footShadow == null)
             Debug.LogError("PlayerController: 인스펙터 참조가 비어 있습니다.", this);
 
-        startPosition = rb.position;
         rb.useGravity = false;
         rb.constraints = PlayerBody.ConstraintsFor(Dimension.Mode2D);
         playerBody.SetBody(Dimension.Mode2D);
@@ -124,15 +129,19 @@ public class PlayerController : MonoBehaviour, IResettable
             jumpPressedInAir = false;
         }
 
-        if (interactAction.action.WasPressedThisFrame() && CanUseAltar)
-            RequestSwitch(sensor.Altar.CenterZ);
+        if (interactAction.action.WasPressedThisFrame())
+        {
+            if (CanUseAltar) RequestSwitch(sensor.Altar.CenterZ);
+            else if (CanEnter) sensor.Entrance.Reach();
+        }
     }
 
     // 제단 E와 디버그 Tab이 함께 쓴다. 3D→2D는 겹침 검사를 통과해야 전환한다.
     public void RequestSwitch(float targetZ)
     {
         if (dimensionMode.IsTransitioning) return;
-        if (Mode == Dimension.Mode3D && !playerBody.CanSwitchTo2D(targetZ))
+        if (Mode == Dimension.Mode3D && (!playerBody.CanSwitchTo2D(targetZ)
+            || GhostPlatform.AnyTwoDOnlyOverlaps(playerBody.Body2DBounds(targetZ))))
         {
             SwitchBlocked?.Invoke();
             return;
@@ -419,9 +428,7 @@ public class PlayerController : MonoBehaviour, IResettable
         rb.isKinematic = true;
         rb.constraints = PlayerBody.ConstraintsFor(Dimension.Mode2D);
         // 카메라가 같은 프레임에 transform 위치를 읽으므로 transform도 함께 옮긴다.
-        Vector3 position = scope == ResetScope.Full
-            ? startPosition
-            : GameRoot.Instance.Stats.CurrentCheckpoint.transform.position;
+        Vector3 position = GameRoot.Instance.Stats.CurrentCheckpoint.transform.position;
         rb.position = position;
         transform.position = position;
         playerBody.SetBody(Dimension.Mode2D);

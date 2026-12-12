@@ -21,11 +21,16 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
     [SerializeField] private Material materialB;
     [Tooltip("압력판: 눌린 동안 겉모습이 내려가는 깊이 (m)")]
     [SerializeField] private float pressDepth = 0.08f;
+    [Tooltip("토글: 밟은 순간 겉모습이 눌렸다 올라오는 시간 (초)")]
+    [SerializeField] private float toggleDipTime = 0.25f;
+    [Tooltip("블록이 판 밖으로 나와도 되는 여유 (m). 블록 바닥이 판 안에 다 들어와야 눌린다")]
+    [SerializeField] private float blockFitTolerance = 0.15f;
 
     private readonly Collider[] hits = new Collider[8];
     private Room room;
     private Vector3 visualRest;
     private bool isB;
+    private float dipLeft;
     private bool playerOn;
     private bool blockOn;
     // 리셋 직후 이미 올라가 있던 블록은 토글 누름으로 치지 않는다.
@@ -88,7 +93,10 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
         for (int i = 0; i < count; i++)
         {
             Rigidbody body = hits[i].attachedRigidbody;
-            if (body != null && body.TryGetComponent(out PushableBlock _)) return true;
+            if (body == null || !body.TryGetComponent(out PushableBlock _)) continue;
+            Bounds block = hits[i].bounds;
+            if (block.min.x >= bounds.min.x - blockFitTolerance && block.max.x <= bounds.max.x + blockFitTolerance &&
+                block.min.z >= bounds.min.z - blockFitTolerance && block.max.z <= bounds.max.z + blockFitTolerance) return true;
         }
         return false;
     }
@@ -101,7 +109,17 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
 
         isB = !isB;
         foreach (TriggeredMover mover in movers) mover.Toggle();
+        dipLeft = toggleDipTime;
         ShowState();
+    }
+
+    // 토글 눌림 반응(원칙 12): 바로 눌렸다가 천천히 올라온다.
+    private void Update()
+    {
+        if (dipLeft <= 0f) return;
+        dipLeft = Mathf.Max(0f, dipLeft - Time.deltaTime);
+        float t = dipLeft / toggleDipTime;
+        visual.transform.localPosition = visualRest + Vector3.down * (pressDepth * t * t);
     }
 
     private void ShowState()
@@ -117,6 +135,7 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
         isB = false;
         playerOn = false;
         forgetBlock = true;
+        dipLeft = 0f;
         ShowState();
     }
 }

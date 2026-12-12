@@ -9,7 +9,7 @@ public class PlayerInteractionSensor : MonoBehaviour
     [SerializeField] private BoxCollider body2D;
     [SerializeField] private LayerMask interactionMask;
 
-    private readonly Collider[] hits = new Collider[8];
+    private readonly Collider[] hits = new Collider[16];
     private readonly List<PuzzleSwitch> touchedSwitches = new();
     private readonly List<PuzzleSwitch> insideSwitches = new();
     private bool forgetSwitches = true;
@@ -17,6 +17,9 @@ public class PlayerInteractionSensor : MonoBehaviour
     public Ladder Ladder { get; private set; }
     public DimensionAltar Altar { get; private set; }
     public JumpPad JumpPad { get; private set; }
+    // E를 눌러야 들어가는 입구 (허브 스테이지 입구)
+    public RoomExit Entrance { get; private set; }
+    public TutorialHint Hint { get; private set; }
 
     private void Awake()
     {
@@ -45,6 +48,8 @@ public class PlayerInteractionSensor : MonoBehaviour
         Ladder = null;
         Altar = null;
         JumpPad = null;
+        Entrance = null;
+        Hint = null;
         touchedSwitches.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -56,8 +61,13 @@ public class PlayerInteractionSensor : MonoBehaviour
             else if (hits[i].TryGetComponent(out JumpPad pad)) JumpPad = pad;
             else if (hits[i].TryGetComponent(out PuzzleSwitch puzzleSwitch)) touchedSwitches.Add(puzzleSwitch);
             else if (hits[i].TryGetComponent(out ExitPortal portal)) portal.Reach();
-            else if (hits[i].TryGetComponent(out RoomExit exit)) exit.Reach();
+            else if (hits[i].TryGetComponent(out RoomExit exit))
+            {
+                if (exit.RequiresPress) Entrance = exit;
+                else exit.Reach();
+            }
             else if (hits[i].TryGetComponent(out Checkpoint checkpoint)) checkpoint.Pass();
+            else if (hits[i].TryGetComponent(out TutorialHint hint)) Hint = hint;
         }
 
         UpdateSwitches(grounded);

@@ -1,0 +1,272 @@
+# 13주차 진행 기록: 레벨 재설계
+
+설계: `Docs/level-redesign.md`, 좌표 도면 `Docs/level-redesign-draft.html`. 명세 반영은 커밋 `6140f299`.
+
+## 지금 상태 (2026-12-11)
+
+아래 날짜별 기록의 요약이다. 기록 속 "남은 일"과 다르면 이 절이 맞다.
+
+| 영역 | 된 것 |
+| :--- | :--- |
+| 레벨 | 튜토리얼 2룸, 허브, S1 3룸, S2·S3 4룸. 룸 왕복, 룸 사이 문양 문, 허브 입구 잠금(자물쇠) |
+| 흐름 | 진행 저장, 스테이지별 결과 → 허브 중앙, 최종 결과, 일시정지 [허브로], 튜토리얼 키 안내 |
+| 기믹 | 점프대, 압력판, 유령 발판(차원 연동 발판을 대체), 블록 X·Z 1 m 밀기 |
+| 화면 | 배경·아래 숲, 절벽, 3D 빛, 2D 팔레트 24색, 카메라 도트 스냅, 가림 투명화 |
+| UI | 어두운 칸 + 흰 테두리, Neo둥근모, 머리 위 말풍선(글자 키), 일시정지 어둡게 |
+| 손맛·소리 | 점프·착지 늘임/누름, 점프·착지·걷기 먼지, 스위치 눌림, 풀·꽃 바람. 전환·블록·막힘 효과음 |
+
+**남은 일**
+
+1. 튜토리얼부터 S3까지 **직접 플레이로 깨 보기**. 배치는 코드로만 확인했다. 특히 점프 거리, 3D 지름길, S2-2 사다리, S3-3 점프대, S3-2·S3-4 블록 칸 수, 블록이 빠져 막히는 턱, 3D 프레임.
+2. 나머지 효과음(스위치, 점프·착지, 룸 이동, 클리어, UI), 진행 초기화 버튼 여부 (명세 6장).
+3. 타이틀 글자 "메인 타이틀" → 제목이 정해지면 바꾸기.
+4. 일정이 되면 허브④·S4.
+
+## 완료 (2026-12-09)
+
+- 명세·CLAUDE.md 8절에 재설계 반영(종합 룸, 룸 양방향·룸 사이 영향, Z ±16/±24, 2D 몸 100 m, 카메라 60 m, 마당, 점프대·차원 연동 오브젝트).
+- 코드: `RoomExit` 도착 체크포인트, `RunStats` 현재 체크포인트, `JumpPad`, `DimensionLinkedMover`, `TriggeredMover.SnapToA`.
+- `TerrainChunk`(에디터 도구): 편집 모드 `Update`에서 항상 크기 변화를 확인해 다시 채운다. MCP로 값을 넣으면 `OnValidate`가 불리지 않아 겉모습·콜라이더가 안 바뀌던 문제.
+- 기존 맵 삭제(사용자 결정): `Levels/Room_L1~L3`, `Levels/Hub`(v3), `Demo`, `Greybox`, `TestRooms`. 커밋 `8f366c76`에 남아 있다.
+- 허브 그레이박스 `Levels/Hub` (MCP, 장식 없음).
+
+## 에디터 작업 (MCP)
+
+| 대상 | 내용 |
+| :--- | :--- |
+| `Prefabs/Player.prefab` | Body2D 캡슐 2개 높이 40 → 100, 상자 Z 40 → 100 |
+| `Settings/CameraPreset_2D.asset` | distance 40 → 60 |
+| `Prefabs/Checkpoint.prefab` | 트리거 Z 40 → 100 (허브 ±24를 덮게) |
+| `Levels/Hub` | Room(순서 0, 낙하 −10, 카메라 경계 X 0~56·Y −3~11), 체크포인트 (1.5, 1, 0) |
+| 허브 지형 | G_Arrival, G_Plaza(30×16), G_PlazaNorth, G_BlockYard, H_Step, 부두 ①(G_PierNorth/End), 부두 ③(G_PierSouth/End), H_Terrace(높이 3), W_Start(시작 벽) |
+| 허브 기믹 | Switch_Stair → M_Stair(41, −3, −8 → B 높이 1.5), Block(33, −8) → Plate(35, −12) → M_DoorSouth(문, 0.5초), 제단 5개 |
+| GameRoot `RunStats` | rooms = [Hub] |
+| Player | 시작 위치 (1.5, 1, 0) |
+
+## 수정 (2026-12-09)
+
+- 발밑 그림자 깜빡임: `FootShadow` 데칼 상자를 발끝이 아니라 레이 시작점(발끝 위 0.5 m)부터 그린다. 걷다가 발이 바닥에 살짝 묻히면 표면이 상자 밖으로 나가 그림자가 사라지던 것(추정 원인, 플레이 확인 대기).
+- 조작 안내 문구를 플레이어 머리 위로: `AltarHintText`가 `LateUpdate`에서 플레이어 위치 + `headOffset`(1.6 m)을 화면 좌표로 바꿔 둔다. `viewCamera` = Main Camera (MCP 연결).
+- 블록 Z 이동 4 m → 1 m, Z 이동 시간 0.5 → 0.25초 (사용자 요청, X와 같게). 코드 기본값과 `PushableBlock` 프리팹 2개. 명세 2.1-6, 3장 HUD, CLAUDE.md 8절 반영.
+- 프레임 드랍 측정: 게임 코드가 아니라 에디터 그리기(씬 뷰·게임 뷰 동시 렌더)가 대부분. 씬 뷰를 닫고 플레이하면 줄어든다.
+
+## S1 배치 (2026-12-09, MCP)
+
+좌표는 `Docs/level-redesign-draft.html`의 S1 데이터 `L(종류, x0, x1, z0, z1, y0, y1)`를 룸 기준 로컬 좌표로 옮겼다.
+옮기는 법: `TerrainChunk` 위치 = (x0, y1, (z0+z1)/2), width = x1−x0, height = y1−y0(정수로 반올림, 윗면 y1은 유지), depth = z1−z0. 제단 위치 = (x 가운데, 윗면 y, z 가운데). 출구 = 도면 `door` 칸 가운데.
+
+| 룸 | 부모 위치 | 카메라 경계(월드) | 내용 |
+| :--- | :--- | :--- | :--- |
+| `Levels/Stage1/S1_1` (order 1) | (200, 0, 0) | 중심 (214, 4) 크기 28 × 14 | 시작 바닥, 벽(X 8, 높이 5), 뒤쪽 마당(Z 3~11), 앞쪽 길(Z −4), 제단 2, `Exit` → S1_2 |
+| `Levels/Stage1/S1_2` (order 2) | (300, 0, 0) | 중심 (318, 4) 크기 36 × 14 | 앞 벽(Z −4), 마당, 점프대(높이 4.5), 높은 길(Z 12, 높이 4), 끝 발판(높이 5.5), 제단 3, `Exit` → S1_3 |
+| `Levels/Stage1/S1_3` (order 3) | (400, 0, 0) | 중심 (425, 5) 크기 50 × 16 | 벽 1·2·3, 마당, 앞 길, 섬(Z −8)의 점프대(높이 5.5), 높은 길·뒤 줄, 끝(Z −8), 제단 5, `ExitPortal` |
+| `Levels/Hub/Exit_S1` | (21.5, 1.5, 20) | | 허브 부두 ① 끝 → S1_1 |
+
+- 새 프리팹 `Prefabs/Level/JumpPad.prefab`: 루트 = Interaction 트리거(2 × 0.6 × 2) + `JumpPad`, 자식 `Body` = World 판(2 × 0.2 × 2), 재질 `Materials/JumpPad.mat`(연두).
+- `RunStats.rooms` = [Hub, S1_1, S1_2, S1_3].
+- 확인한 것: 저장된 씬 파일에 연결 남음, 지형 콜라이더 크기 = 설정값(19개), 플레이 시작 시 에러 없음.
+- **아직 아무도 S1을 플레이로 깨 보지 않았다.** 점프 거리·점프대 높이·착시 동선은 플레이로 확인해야 한다.
+- MCP로 `TerrainChunk` 값을 넣은 뒤 겉모습·콜라이더가 안 바뀌면: 에디터 창을 한 번 클릭해 갱신하거나 `Rebuild`를 호출한다. 새 크기마다 `Art/Generated/Chunk_*.asset`이 생기므로 함께 커밋한다.
+
+## 게임 흐름·타이머·허브 수정 (2026-12-10)
+
+사용자 메모(`Docs/todo-game-flow.md` A·B·C·D) 반영. 정한 것: 최종 = S3 → 허브, 스테이지별 **최고 기록**을 `PlayerPrefs`에 저장, 클리어 후 결과 2초 → 허브 자동, 허브 리스폰은 튜토리얼 직후만 도착 지점·그 뒤 광장 중앙.
+
+- 코드
+  - `Room.section` (0 허브, 1 튜토리얼, 2 S1, 3 S2, 4 S3, 5 S4 = 진행 저장 번호).
+  - `RunStats`: 진행·최고 기록 `PlayerPrefs`(`ClearedStages`, `BestTime{section}`), `StartCheckpoint`(0 → 시작 룸, 1 → 허브 도착, 2+ → 허브 중앙), 타이머는 스테이지 구간에서만, `StartStage`, `ClearSection`.
+  - `GameRoot`: [게임 시작]도 전체 초기화(진행에 맞는 위치), 룸 출구로 구간이 바뀌면 튜토리얼 클리어 저장 / 스테이지 진입 시 `ResetScope.Stage`(그 스테이지 퍼즐 전부) + 타이머 0. 포탈 → `Result` 2초(`resultShowTime`) → `ReturnToHub`, 최종 구간이면 `FinalResult`.
+  - `PlayerController`: 전체 초기화도 현재 체크포인트로 (GameRoot가 먼저 정함, 리셋 순서 의존 제거).
+  - `StatePanelSwitcher.finalResultPanel`, `RunStatsText`에 `BestTime`(구간)·`TotalBestTime`.
+  - `DebugKeys` F4 = 진행·기록 초기화(`PlayerPrefs.DeleteAll`).
+- MCP
+  - 룸 section: Hub 0, S1_1~3 = 2. `Levels/Hub/Checkpoint_Center` + `RunStats.hub`·`hubCenter` 연결. (위치는 아래 "허브 넓히기")
+  - S3 쪽 문 `M_DoorSouth`: Z 깊이 2 → 6 (Z −20 ~ −14), `positionB` Z −17 (X는 아래에서 +6). 블록 마당에서 문 옆으로 대각선 점프해 부두에 내리던 우회(문 깊이 2 m < 점프 거리 약 3.7 m)를 막음.
+  - `Exit_S1`: 부두 끝 밖(X 21.5) → 부두 위(20, 1.5, 20)로, 포탈 모델·반짝이(`ExitPortal`에서 복사, 콜라이더 없음)를 붙여 보이게. 2D·3D 모두 닿으면 들어감.
+  - HUD `TimeText` 끔. `ResultPanel` 버튼 2개 끔. `FinalResultPanel`(총합·S1·S2·S3 최고 기록, [계속] → `ReturnToHub`, [메인으로]) 추가, 스위처 연결. 씬 저장 후 파일 확인.
+- 확인: 플레이 모드에서 코드로 입구 → S1(타이머 시작) → 클리어 → 허브 중앙, section 4 가정 → 최종 결과 → 허브, [게임 시작] 위치(진행 1 → 도착, 4 → 중앙). 에러 없음. **2초 자동 이동은 에디터가 뒤에 있어 프레임이 안 돌아 직접 확인 못 함.**
+- 남은 일
+  - 튜토리얼 맵이 아직 없어 진행 0이면 허브(순서 0)에서 시작한다. 튜토리얼 룸은 section 1, 순서는 허브보다 앞(음수)으로.
+  - S2·S3 입구(`Exit_S2`·`Exit_S3`)는 스테이지가 생기면 같은 포탈 모델로. S2·S3 룸 section 3·4.
+  - 허브 입구 잠금(A-2), 일시정지 [허브로](A-5), 룸 되돌아가기 출구(E-1).
+  - 2D로 광장을 걸으면 X 20에서 S1에 들어간다(의도: 2D 진입 허용). 원치 않으면 입구 X를 광장 밖으로.
+
+### 허브 넓히기 (2026-12-10, 플레이 피드백)
+
+- 문제: 중앙 체크포인트(X 36)가 2D에서 압력판(X 34~36) 위라, 리스폰하자마자 판이 눌려 S3 문이 열리고 블록에 바짝 붙어 섰다. 2D에서는 모든 깊이가 겹쳐 광장 X 20~40에 입구·문·제단·블록·판·스위치가 몰려 있었다.
+- 고친 것 (MCP, 사용자 선택 "중앙 단 위 + 제단, 맵을 넓혀서"):
+  - 중앙 단 `H_Step`(X 22~28)보다 오른쪽 전부 X +6: G_PlazaNorth, G_BlockYard, 부두③(G_PierSouth/End), M_DoorSouth(B 포함), Block, Plate, Switch_Stair, M_Stair(B 포함), H_Terrace, Altar_Plaza, Altar_Entrance2·3.
+  - G_Plaza 폭 30 → 36 (X 10 ~ 46), 허브 카메라 경계 X 0~56 → 0~62 (중심 31).
+  - `Checkpoint_Center` → (25, 2, 0) 중앙 단 위, 새 제단 `Altar_Center` (25, 1, 0) — 리스폰 자리에서 바로 E로 3D.
+- 2D X 배치 (겹치지 않음): S1 입구 19.5~20.5 | 중앙 단 22~28 (제단 23.9~26.1) | S3 문 30~32 | 입구③ 제단 33.9~36.1 | 블록 38~40 | 스위치 39.25~40.75 | 압력판 39.9~42.1 | 광장 제단 42.9~45.1 | 광장 끝 46 | 계단 47~49 | 테라스 50~62.
+- 확인: 리스폰 자리(25, 2)의 2D 몸 겹침 = 체크포인트·제단만. 씬 저장 후 파일 확인. **`Docs/level-redesign-draft.html` 허브 좌표와 달라졌다**(X 22 이상 +6).
+- 그대로인 문제: 2D로 X 35(입구③ 제단)에 가면 E로 문 너머 부두③ 끝에 3D로 선다(입구③ 퍼즐 우회).
+
+### 사쿠라이 원칙 재검토 (2026-12-10)
+
+- `Docs/level-redesign.md` 8절에 허브·스테이지 검토표(상·중·하)를 추가하고, 2절 허브를 현재 씬 기준으로 고쳤다. `design-principles.md` 원칙 8·9·14를 이번 결정(중앙 리스폰, 자동 복귀, F4)에 맞췄다.
+- 먼저 할 것: 허브 입구③ 제단을 문과 같은 X로, S1-2 미끼 제단 빼기 + 2D 점프대 사전 학습, S1 플레이테스트.
+
+### 원칙에 맞춘 개선 (2026-12-10, MCP·문서)
+
+- 허브: 입구③ 제단 X 35 → (31, 0, −21.5) 문과 같은 X, 문 `M_DoorSouth` 폭 2 → 3 (위치 X 29.5, `positionB` X 29.5). 2D 몸을 문 양옆(X 29.1·32.9)에 두면 문에만 닿고 제단엔 안 닿음 확인. 입구③ 우회 해결.
+- S1-2: `Altar_Yard` 로컬 X 10 → 14 (벽 W_Front 오른쪽) — 2D로 걷다 마당 점프대를 밟아 높은 길로 오르는 두 번째 풀이(S1-3 "2D로 섬 점프대"의 사전 학습). `H_End` 윗면 5.5 → 5.0 (단차 1.0), `Exit` Y 6.5.
+- 기획: S2-3 턱 보이기, S2-4 섬 스위치 한 방향 통과, S3-3 스위치 단계 빼기 → `level-redesign.md` 3절. 명세 2.3 "입구 너머 제단은 문과 같은 X" 추가, 4장 S1 행.
+- **플레이 확인 필요**: S1-2 2D 점프대 경로(점프대 X 15~17에서 튀어 오를 때 높은 길 `H_High`(X 16~, 바닥 Y 2) 옆면에 닿았다가 넘어가는지), 허브 입구③ 3D로 문 연 뒤 제단 사용.
+
+### 명세 현행화 (2026-12-10)
+
+`spec.md`를 현재 코드·씬에 맞춤: 블록 Z 이동 0.25초, 허브 입구(`RoomExit` + 포탈 모델)·구간(`Room.section`)·`ResetScope.Stage`, 중앙 리스폰(`H_Step` 위 `Altar_Center`), 미구현 표시(입구 잠금·[허브로]·튜토리얼 안내·전부 열기 = 13주차), 리셋 순서(GameRoot가 체크포인트를 먼저 정함), 허브③ 블록 칸 수(−Z 4칸 + +X 2칸, 1 m 단위), HUD 타이머 없음, 로드맵 12-D·13 상태, 회귀 테스트 19·20·24 수정 + 29~31 추가, 미정 사항에 허브 입구 포탈 색. CLAUDE.md 8절 디버그 키에 F4.
+
+### 허브 입구는 E로 들어가기 (2026-12-10, 사용자 요청)
+
+- 문제: 2D 몸이 Z 전체라 2D로 광장을 걷다 S1 입구 X(20)를 지나면 바로 들어가 버려 지나갈 수 없었다.
+- 코드: `RoomExit.requiresPress`, `PlayerInteractionSensor.Entrance`(닿은 입구 기억), `PlayerController.CanEnter` + `E`(제단이 먼저), `AltarHintText.enterHint` "[E] 들어가기". 스테이지 안 룸 출구는 그대로(닿으면 넘어감).
+- MCP: `Exit_S1.requiresPress` 켬, 씬 저장·파일 확인. 플레이 모드에서 2D로 입구 위 조회 → 넘어가지 않음, `Reach` → S1_1 확인.
+- 키 선택: 새 키 대신 상호작용 키 `E`(제단과 같은 키). S2·S3 입구도 `requiresPress`를 켠다.
+
+### 허브 도착 지점은 처음 한 번만 (2026-12-10, 사용자 요청)
+
+- `RunStats.PassCheckpoint`: 허브 도착 체크포인트가 들어오면 중앙으로 바꿔 기록 → 도착 지점은 튜토리얼에서 넘어올 때 걸어 들어가는 자리로만, 리스폰은 도착 직후에도 중앙. `StartCheckpoint` → `MoveToStart()`(진행 0 = 시작 룸, 1 이상 = 중앙).
+- 확인(플레이 모드, 코드): 새 게임(튜토리얼 없음 → 허브가 시작 룸) 도착 지점에 섬 → 도착 트리거 통과 시 현재 = 중앙 → 낙하 시 (25, 2, 0), 진행 1로 재시작 → 중앙.
+- 참고: 도착 직후 떨어지면 시작 벽(입구① 퍼즐) 너머 중앙에 선다. 그 전에 이미 시작 제단으로 3D를 써 본 뒤라 배움은 끝난 상태.
+
+### S2·S3 배치 + 룸 왕복 (2026-12-10, MCP)
+
+- `Levels/Stage2` S2_1~S2_4 (order 4~7, section 3), `Levels/Stage3` S3_1~S3_4 (order 8~11, section 4). 도면 좌표 + `level-redesign.md` 3.1의 변경. `RunStats.rooms` 12개.
+- 룸 왕복: S1_2·S1_3·S2_2~4·S3_2~4에 `Exit_Back`(X −1.5, 방향 −1), 앞 룸에 `Checkpoint_Right`(S2_3·S3_3은 `Checkpoint_Ledge` 턱 위). S1_2·S1_3 시작 바닥 X −2까지.
+- 허브: `Exit_S2`·`Exit_S3`(E로 들어가기, 포탈 모델), `Altar_Entrance3` 삭제.
+- 새 에셋: `Materials/Kenney/M_K_Linked.mat`(청록). 새 `Art/Generated/Chunk_*` 다수(커밋 대상).
+- 확인: 체크포인트·제단·스위치·블록 아래 바닥(레이캐스트), 출구 도착지 전부, 플레이 모드에서 입구② → S2 4룸 → S2_4 왼쪽 출구 → S2_3 턱 → 클리어(Result) → 입구③ → S3 → 클리어(FinalResult). 에러 없음.
+- **아무도 플레이로 깨 보지 않았다.** 점프 거리, 3D 지름길(깊이 방향 점프), 사다리(S2-2, Ladder_4를 Y 1.4배), 점프대 착지(S3-3), 블록 미는 칸 수(S3-2 −Z 8칸, S3-4 +X 6·−Z 8칸으로 많음), 턱에서 내려오기는 플레이로 확인해야 한다.
+- 남은 일: 문양 표시, 허브 입구 잠금, 튜토리얼.
+
+### 플레이 피드백 반영 (2026-12-10, 설계 원칙 기준)
+
+자세한 표는 `level-redesign.md` 3.2.
+
+- 코드: `Puzzle/GhostPlatform.cs` 추가(충돌은 전환 시작, 겉모습은 투영 전환 시점, 리셋 = 2D), `Shaders/GhostOutline.shader` 추가(상자 모서리만, m 단위 굵기), `Puzzle/DimensionLinkedMover.cs` 삭제, `PuzzleSwitch` 블록이 판 안에 다 들어와야 눌림(`blockFitTolerance`), `RoomExit.Destination`, `PlayerController.Entrance`, `AltarHintText` 입구 안내에 스테이지 번호.
+- MCP: 머티리얼 `M_K_Moving`(보라)·`M_K_Switch_A/B`(보라)·`M_K_Moving_Plate`(새, 파랑)·`M_K_Linked` → `M_K_Ghost`·`M_GhostOutline`(새). 압력판 연결 이동 오브젝트 5개 파랑. S2-3·S2-4 연동 다리 → `Ghost_Bridge3D`. 제단 6개 삭제. 블록 5개 위치. S2-3/S2-4·S3-3/S3-4 이어지는 땅(`H_Link`·`H_LinkStep`·`Exit_Ledge`·`Exit_LinkBack`·`Checkpoint_Link`·`Checkpoint_Right`). `AltarHintText.enterHint`. 씬 저장·파일 확인.
+- 확인(코드로): 유령 발판 2D/3D/리셋 상태, 블록 1 m 어긋남 = 안 눌림·정확히 = 눌림, 출구 8개 도착지, 새 체크포인트 바닥, 블록 아래 바닥·겹침 없음, 콘솔 에러 없음.
+- 플레이로 볼 것: 외곽선이 2D 도트에서 보이는지(0.15 m), 디딤(1.75)→이어지는 땅(3.5) 점프, S3-3 오른쪽 체크포인트가 턱 아래(머리 위 2 m), 제단을 뺀 룸의 동선 길이.
+
+### S2-3 되돌아가기 학습 + Kenney 벽 (2026-12-10, MCP)
+
+- S2-3 시작 앞 보라 문(S2-2 소속) ↔ S2-2 3층 위 턱 스위치, 이어지는 땅(`H_Link`·`H_LinkStep`·`Exit_LinkBack`·`Exit_Ledge`·`Checkpoint_Link`·`Checkpoint_Ledge`). S2-3 시작 제단 → `Altar_Yard1` (8, 0, 6). 자세한 것은 `level-redesign.md` 3.2.
+- 벽 7개(S1_1·S1_2·S1_3×3·S2_3·S2_4) → 빈 오브젝트 + BoxCollider(원래 크기) + `Visual`(Kenney 바위·상자·벽돌, 콜라이더 제거). 원래 TerrainChunk는 삭제.
+- 확인: 출구 4개 도착지, 스위치 → 문, 새 체크포인트 바닥, 시작 → 문 사이 2D 장애물은 디딤판뿐, 벽 겉모습 범위 = 콜라이더, 콘솔 에러 없음. 플레이로는 안 깸.
+
+- 색: 토글 스위치·그 이동 오브젝트를 빨강으로 통일 (`M_K_Moving`·`M_K_Switch_A` = (1, 0.3, 0.3), `M_K_Switch_B` 밝은 빨강). 사용자 결정.
+
+### 튜토리얼 + 키 안내 (2026-12-10)
+
+- 코드: `UI/TutorialHint.cs`(안내 구역: 줄 = 키 아이콘들 + 문구), `UI/TutorialHintPanel.cs`(HUD, 구역 안에 있는 동안 표시), `PlayerInteractionSensor.Hint`(조회 버퍼 8 → 16), `PlayerController.Hint`.
+- MCP: Kenney `input-prompts-pixel-1-bit` 흰색 타일 9개를 `Art/Kenney/InputPrompts/key_*.png`로 복사(Sprite, Point, 16 PPU). `Levels/Tutorial` T_1·T_2 + 안내 구역 5개, `RunStats.rooms` 앞에 추가. HUD `TutorialHint`(Box + Row0~2, 아이콘 2 + 문구). `ReadyPanel/ControlsText` 끔. 씬 저장·확인.
+- 확인(코드): 진행 0에서 시작 = T_1, 구역마다 문구·아이콘, 구역 밖 = 숨김, T_1 → T_2, T_2 → 허브 도착 지점 + 깬 단계 1 + 이후 리스폰 중앙. 콘솔 에러 없음.
+- 플레이로 볼 것: 점프 틈 3 m·1 m 단, 사다리 꼭대기에서 절벽으로 걸어 나가기, 안내 상자 위치·크기(화면 위쪽 가운데), 착시 다리가 2D에서 이어져 보이는지.
+- 조정: 키 아이콘 44 → 64 px, 문구 28 → 34. T_2 안내 구역 2개 삭제(차원 설명 없이 제단만, 사용자 결정).
+
+### 배경 숲 (2026-12-10, MCP)
+
+- 사용자 요청: 튜닉 느낌으로 빈 곳 채우기, 2D에서 가리지 않게 배경만. 명세 3.6(배경 = 룸 가장 뒤 +10 m 이상, 콜라이더 없음, 푸르고 흐리게)에 맞춤.
+- 룸 14개마다 `Background` 자식: 가까운 줄(Tree·Pine·TreeHigh, 0.9~1.3배, 2.2 m 간격, +10~15 m)·먼 줄(둥근 나무 포함, 1.5~2.1배, 3 m 간격, +20~28 m). 총 622개, 그림자 끔. 새 머티리얼 `M_K_BG_Near_Forest/Platformer`, `M_K_BG_Far_Forest/Platformer`(Kenney 머티리얼 복사 + 색 곱하기).
+- 렌더 캡처로 2D·3D 확인: 2D에서 바닥·벽이 숲보다 또렷함. 처음 버전(크고 초록)은 바닥과 섞여 줄이고 푸르게 고침.
+- 안 한 것: 튜닉의 따뜻한 빛·틸트 시프트(피사계 심도)·플레이 구역 앞쪽(카메라 쪽) 장식, 패럴랙스.
+
+### 아래 숲(심연) + 빈 곳 색 (2026-12-10, MCP, 튜닉 참고 이미지)
+
+- 하늘 `M_Sky` `_GroundColor` (0.7, 0.8, 0.88) → (0.2, 0.32, 0.32): 3D 발판 아래 빈 곳·2D 지형 아래 띠가 옅은 하늘색 대신 짙은 숲색.
+- 룸 14개마다 `Abyss` 자식: 아래에서 솟은 큰 나무(Pine·TreeHigh·Tree, 2.4~3.6배, 5 m 격자 ± 흔들기, 룸 Z 범위 −16 ~ +8). **꼭대기는 그 룸 지형 바닥(이동 오브젝트·블록 제외) −0.4 m 아래**라 2D에서 길을 가리지 않고 지형을 뚫지 않음. 총 1589개, 그림자 끔, Batching Static, 머티리얼 `M_K_Abyss_Forest/Platformer`(초록빛 청록, GPU 인스턴싱).
+- 배경 숲 622개도 Batching Static.
+- 렌더 캡처로 2D(T_1·S2-3)·3D(허브·S2-3) 확인.
+- 볼 것: 프레임(나무 약 2200개), 2D 틈 아래 나무 꼭대기가 "떨어져도 되는 바닥"으로 보이는지, 승강 발판이 아래 숲을 뚫고 올라오는 모습.
+
+### 숲 다시 배치 + 지금 룸만 켜기 (2026-12-10)
+
+- 문제(사용자): 프레임 하락, 뒤 숲 나무가 공중에 떠 있음(3D에서 밑동이 맵 높이에 보임).
+- 원인: 카메라 far clip 1000 m라 모든 룸 나무(약 2200개)를 그림. 뒤 숲 밑동 Y −5 근처.
+- 코드: `FX/RoomDecorCulling.cs` — 지금 룸(`RunStats.CurrentRoom`)의 장식 묶음만 켬. `GameRoot`에 붙이고 28개 묶음 연결.
+- MCP: 장식 다시 깔기. `Abyss` 7 m 간격, `Background`는 키 큰 나무(Pine·TreeHigh)를 아래 숲에서 뿌리내려 꼭대기만 길 뒤로(가까운 줄 +9~13 m 꼭대기 Y 2~6, 먼 줄 +16~22 m 꼭대기 5~9). 총 1160개, 한 번에 켜지는 건 룸당 51~161개. 뒤 숲 머티리얼 GPU 인스턴싱.
+- 남은 것: 룸 이동 슬라이드 동안 떠나는 룸 장식이 바로 꺼짐(보이면 연출 끝에 끄기로).
+
+### 3D 프레임·허브 절벽·남은 기능 (2026-12-10)
+
+- **3D 프레임**: 장식 숲이 화면을 덮어 그림자(소프트, 2048)·SSAO를 픽셀마다 계산. `WorldLit`에 `_Backdrop` 토글(키워드 `_BACKDROP`, 그림자·SSAO 안 받음) 추가, 장식 머티리얼 6개에 켬. SSAO 절반 해상도(`PC_Renderer` Downsample). 에디터 렌더 시간 측정은 잡음이 커서 수치 비교는 못 함 → 플레이로 확인 필요.
+- **허브 떠 보임**: 허브 지형 11개 바닥을 Y −14까지 내려 아래 숲에서 솟은 절벽으로(TerrainChunk height +12~14). 절벽과 겹치는 아래 숲 나무 48개 삭제.
+- **허브 입구 잠금**: `RoomExit.requiredCleared`·`lockedVisual`·`Locked`(잠기면 `Reach` 무시), `PlayerController.CanEnter`에 잠금 확인, `AltarHintText.lockedHint`. 입구 ①·②·③ = 1·2·3, Kenney `lock` 3.5배. 명세는 문(콜라이더)이었지만 2D에서 광장을 막아 자물쇠로(명세 갱신).
+- **일시정지 [허브로]**: `GameRoot.ReturnToHub`가 스테이지 안 `Paused`도 받음(기록 저장 안 함). `StatePanelSwitcher.pauseHubButton`(스테이지 안에서만). `PausePanel/ReturnToHubButton` 맨 아래(−180), OnClick → `GameRoot.ReturnToHub`.
+- **디버그 F5**: 깬 단계 = 마지막 스테이지 직전(입구 전부 열림).
+- **문양**: 별·하트·보석을 원인 스위치 위와 문 앞면에.
+- 확인(코드): 깬 단계 1에서 ① 열림·② 잠김(자물쇠 보임, Reach 무시), 잠김 문구, 스테이지 안 일시정지에 [허브로] 보임 → 허브 중앙·timeScale 1·기록 그대로, 허브 일시정지에선 숨김·무시. 캡처로 문양·자물쇠 확인. 콘솔 에러 없음.
+- 주의: 작업 중 사용자가 플레이 중이라 플레이를 멈춤(재컴파일 오류 방지).
+
+### 남은 연출·기능 전부 (2026-12-10)
+
+- **사운드**: `Docs/tools/gen_sfx.py`로 합성한 `Audio/SFX_DimFill·DimRelease2D·DimRelease3D·Blocked·BlockScrape·BlockStop.wav`. `DimensionFX`(채우기·풀어내기), `AltarHintText`(막힘 경고, TODO 해소), `PushableBlock`(긁힘·멈춤)에 AudioSource(2D 소리)와 클립 연결.
+- **블록 연출**: 먼지 파티클 `Dust`(`M_Dust`, Particles/Unlit) — `Prefabs/Level/PushableBlock`에 추가. 멈출 때 흔들림 `stopShakeTime` 0.12초.
+- **가림 투명화**: `FX/OcclusionFader`(GameRoot, World 마스크), `WorldLit`에 `ClipDither`(베이어 4x4).
+- **2D 팔레트 24색**: `PixelGrid`에 `_PaletteTex`·가장 가까운 색(감마 근사 거리). `DimensionFX`가 2D 1 / 3D 0을 풀어내기 시작에 바꿈. 팔레트는 룸 12곳 2D 캡처로 `Docs/tools/gen_palette.py`(18색 + 선명한 규칙 색 6색).
+- **카메라 도트 스냅**: `CameraController.smoothPosition`(따라가기) → 2D 직교에서 화면 위치만 도트 크기 단위로 반올림.
+- **유령 발판 마무리**: 사라질 때(0.5초) 위 블록 `ReturnToStartWithMark`, 2D 전용 발판은 `AnyTwoDOnlyOverlaps`로 3D→2D 검사에 포함(`PlayerBody.Body2DBounds`).
+- 확인(플레이 모드 코드): 시작 시 팔레트 1, 블록 밀기 → 소리·먼지 재생, 유령 다리 위 블록 → 시작 자리로 복귀, 2D 전용 겹침(다리 관통 true, 위 false). 캡처로 2D 팔레트·3D 디더 확인. 콘솔·셰이더 에러 없음.
+- 남은 일: 실제 플레이로 소리 크기·팔레트 느낌 확인. `Prefabs/PushableBlock.prefab`(씬 미사용, 옛 프리팹)은 소리·먼지 연결이 없어 쓰면 Awake 에러.
+
+### 3D 빛 — 튜닉 느낌 (2026-12-10)
+
+- 튜닉 배경 작업 때 빛은 빼 두었던 것을 넣음(사용자 지적).
+- 메인 라이트 따뜻한 색·1.3·(40, 330)·그림자 0.8, 환경광 Skybox → Trilight 차가운 색.
+- `DimensionShadows`: `cameraData`(Main Camera에 `UniversalAdditionalCameraData` 추가)로 3D에서만 후처리 켬, 안개 3D 30~110 m(2D는 씬 값 복원).
+- 전역 Volume `PostFX3D` + `Settings/VP_3D.asset`(가우시안 DOF, 빛 번짐 1/4 해상도).
+- 확인: 허브·S2-3 3D 캡처(따뜻한 윗면, 푸른 그늘, 먼 숲 안개·흐림). 2D는 조명·후처리를 쓰지 않아 변화 없음.
+- 남은 일: 3D 프레임 재확인(후처리 추가분). 안개 색(0.7, 0.8, 0.88)은 2D와 같이 써서 바꾸지 않음 — 먼 숲이 회색으로 바래 보이면 조정.
+
+### 배경 다양화 + 허브·스테이지 일관성 점검 (2026-12-10)
+
+- **배경**: nature-kit 18개 복사(`Art/Kenney/Nature`). 룸마다 배경·아래 숲 나무의 35%를 바위 첨탑으로, 그중 60%에 유적·큰 버섯을 얹음. 머티리얼 `M_N_*` 18개(회청록, 밝기만). 처음 색(흙 갈색)이 2D 팔레트에서 지형 주황으로 바뀌어 발판처럼 보여 회청록으로 고침(원칙 13).
+- **절벽 일관성**: 스테이지·튜토리얼이 얇은 판(바닥 −2)이라 3D에서 떠 보였음 → `TerrainChunk.visualSkirt`(겉모습만 아래로) 추가, 아래가 빈 덩어리 45개만 −14까지(처음 53개에 걸린 이동 오브젝트·유령 발판 8개는 되돌림). 절벽과 겹친 아래 숲 장식 삭제.
+- **바닥 장식**: 허브·S1만 꺼져 있던 윗면 장식(풀·꽃)을 켬(24개). 모든 룸에서 제단·스위치·압력판·출구·사다리·체크포인트·블록·점프대 1.5 m 안 장식 27개 삭제(조작 물체가 묻히지 않게).
+- **벽**: 허브 `W_Start`만 TerrainChunk였던 것을 스테이지 벽과 같은 Kenney 칸 쌓기(34칸)로. 콜라이더 월드 경계 그대로.
+- **점프 점검**(틈 2.6~3.3 m, 단차 1.3~1.8 m 자동 검사): T_1 첫 점프가 명세 한계 3.0 m → `G_Mid`를 0.5 m 당겨 2.5 m(원칙 6, 튜토리얼). S1_2 `W_Front`→`H_High` 2D 3.0 m는 퍼즐 경로라 유지.
+- 확인: 룸 14개 2D·3D 캡처, 플레이 시작 콘솔 에러 없음.
+- 남은 일: 실제 플레이로 3D 프레임(장식 수는 비슷, 머티리얼 종류 증가), 바위 첨탑이 늘린 모양이라 가까이서 길쭉해 보이는지.
+
+### 떠 보이는 배경 빼기 (2026-12-10)
+
+- 바위 기둥 위 유적·버섯 188개 중 172개가 뾰족하거나 기운 꼭대기에 걸쳐 떠 있었음 → 임시 MeshCollider로 밑면 5점(가운데 + 네 모서리 안쪽)을 아래로 쏴서 4점 이상 0.9 m 안에 닿는 16개만 남기고 삭제. 밑동이 Y −10보다 위인 배경 1개 삭제.
+- Kenney 벽 6개(S1_1·S1_2 `W_Front`·S1_3 `W_1`·`W_2`·S2_3·S2_4)가 바닥 끝 빈 곳에서 Y −2(−2.5)에 끊겨 절벽 옆에 매달려 보임 → 칸을 Y −14까지 더 쌓고 콜라이더도 같이 늘림(보이는 것 = 밟히는 것, 아래는 낙하 구간). 이동 오브젝트·블록·유령 발판과 안 겹침 확인. 바닥 위에 선 S1_3 `W_3`은 그대로.
+- 절벽 규칙을 고침: "아래로 뻗은 것이 있으면 제외" → "그 X 범위 아래에 **밟을 윗면**이 있거나 이동 오브젝트·블록·유령 발판이 있으면 제외". S1_2 `G_Yard` 추가.
+- 그대로 둔 것: 아래 길 위에 떠 있는 높은 턱(`H_High`·`H_Ledge`·`H_Link` 등 12개)은 플레이 발판이라 유지(아래를 채우면 2D에서 아래 길 위가 꽉 차 보임).
+
+### UI 에셋 입히기 (2026-12-11, MCP)
+
+- Kenney 팩(CC0)에서 쓰는 것만 `_Project/Art/Kenney/`로 에디터 복사(Point 필터).
+  - `fantasy-ui-borders` → `FantasyBorders/fb_panel`(채움, 어두운 반투명으로 칠함), `fb_border`(흰 장식 테두리), `fb_divider`(제목 양옆 구분선). 9-slice 16 px, 2배 크기
+  - `game-icons` → `UI/icon_*`(버튼 아이콘, 최종 결과 트로피)
+  - `input-prompts-pixel` → `InputPromptsColor/key_*`(튜토리얼 안내 키 7개 교체)
+  - `ui-pack-pixel-adventure`는 리본·나무판을 입혀 봤으나 사용자 피드백(어울리지 않음)으로 빼고 파일도 지움
+- 씬: 타이틀 글자 + 양옆 구분선, 모든 버튼·창·튜토리얼 안내 상자 = 어두운 칸 + 흰 테두리, 창 제목 연두 글자, 결과 글자 흰색.
+- 남은 일: 타이틀 글자 "메인 타이틀"은 제목이 정해지면 바꿈.
+
+### 글꼴 Neo둥근모 (2026-12-11, MCP)
+
+- `Fonts/neodgm.ttf` + TMP 에셋 `Fonts/neodgm Pixel.asset`(래스터 힌팅, 16 px, padding 2, 아틀라스 Point, 동적·빌드 시 동적 데이터 비움). 씬 TMP 글자 26개 전부 교체, 크기는 16 배수로 반올림(굵게 끔).
+- OFL 1.1 고지: 타이틀 화면 아래 저작권 한 줄(`FontCredit`), 라이선스 전문은 `Assets/StreamingAssets/Licenses/neodgm-LICENSE.txt`(빌드 폴더에 그대로 복사됨). 안내: https://neodgm.dalgona.dev/embedding_fonts.html
+- NotoSansKR는 이제 씬에서 안 씀(파일은 남김).
+
+### 일시정지 배경 어둡게 (2026-12-11)
+
+- `PausePanel` 검은 막 알파 0.59 → 0.75 (채도 빼기를 먼저 해 봤으나 사용자 피드백으로 명도만 낮춤, 셰이더 변경은 되돌림).
+
+### 머리 위 안내 가독성 (2026-12-11)
+
+- `AltarHintText` 문구를 말풍선 `HudPanel/HintBubble`(어두운 칸 + 흰 테두리, 크기 자동 맞춤) 안에 넣음. 코드는 말풍선을 머리 위로 옮기고 문구가 없으면 숨김(`bubble` CanvasGroup).
+- `[E]`·`[F]`는 글자 그대로 두고 연두색(#B8DB8C, 창 제목과 같은 색)으로 강조. 키 그림 스프라이트를 넣어 봤으나 사용자 피드백으로 글자로 되돌리고 파일 삭제.
+- 잠김 문구 "{1}을 먼저 깨세요" → "{1}부터 깨세요"(스테이지 2을 → 조사 어색함).
+
+### 손맛·주변 움직임 (2026-12-11)
+
+- `Player/PlayerJuice.cs`(Player 프리팹 루트): 점프 순간 스프라이트 늘이기(0.8 × 1.25), 6 m/s 이상으로 떨어져 착지하면 누르기(1.3 × 0.75), 빠르게 원래 크기로. 점프(10알)·착지(10알) 때, 걷는 동안 0.12초마다 1알 발밑 먼지(`Player/Dust`, 블록 먼지 복사본을 작게, 흙빛 회색 반투명 — 흰 먼지는 사용자 피드백으로 바꿈).
+- `PuzzleSwitch`: 토글 스위치를 밟으면 버튼이 눌렸다 올라옴(`toggleDipTime` 0.25초, 깊이는 `pressDepth`). 압력판은 원래대로 눌린 동안 내려감.
+- `WorldLit.shader`: `_WindStrength`·`_WindSpeed`(기본 0 = 안 흔들림), 모든 패스에서 같은 위치. 플레이 구역 풀·꽃 68개만 `M_Kenney_Forest_Wind`·`M_Kenney_Platformer_Wind`(세기 2.5)로 교체. 배경 나무는 정적 배칭이라 오브젝트 공간이 없어 제외.
+- 셰이더 위 오래된 TODO(디더 투명화, 이미 완료) 주석 정리.
+- 먼지 고침(사용자 피드백: 티가 안 남, 사라질 때 흰색): `Dust`가 `Player` 레이어라 땅에 묻히면 흰 실루엣으로 그려졌음 → Default 레이어. 중력 0, 불투명 흙색, 크기 0.25~0.45 m로 옆으로 퍼지며 줄어 사라짐, 점프·착지 16알, 걷기 0.08초 간격(Player 프리팹 값).

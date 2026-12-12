@@ -106,9 +106,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 512
   stepX: 1
-  stepZ: 4
+  stepZ: 1
   moveTimeX: 0.25
-  moveTimeZ: 0.5
+  moveTimeZ: 0.25
   leanDistance: 0.08
   shakeAmplitude: 0.03
   shakeFrequency: 50

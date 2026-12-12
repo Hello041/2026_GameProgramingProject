@@ -87,6 +87,15 @@ public class PlayerBody : MonoBehaviour
                 groundMask, QueryTriggerInteraction.Ignore);
     }
 
+    // targetZ로 돌아갔을 때 2D 몸이 차지할 경계 상자 (겹침 여유만큼 줄임). 2D 전용 유령 발판 검사용.
+    public Bounds Body2DBounds(float targetZ)
+    {
+        Vector3 center = rb.position + body.center;
+        center.z = targetZ;
+        float inset = config.OverlapCheckInset * 2f;
+        return new Bounds(center, new Vector3(body.radius * 2f - inset, body.height - inset, body2D.size.z - inset));
+    }
+
     // 3D 몸 둘레(손 닿는 거리)의 밀 수 있는 블록
     public PushableBlock FindBlock(Collider ground)
     {

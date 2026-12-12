@@ -2,6 +2,7 @@ public enum ResetScope
 {
     Respawn,
     Room,
+    Stage,
     Full
 }
 

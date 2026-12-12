@@ -7,6 +7,7 @@ Shader "Game/PixelGrid"
     Properties
     {
         _GridLineWidth("Grid Line Width (px)", Range(1, 4)) = 2
+        [NoScaleOffset] _PaletteTex("Palette (24 x 1, Point)", 2D) = "white" {}
     }
 
     SubShader
@@ -33,7 +34,26 @@ Shader "Game/PixelGrid"
             float _OuterGridLineAlpha;
             float _WaveRadius;     // px
             float4 _WaveCenter;    // 화면 UV (0 ~ 1)
-            float _PaletteBlend;   // TODO(13주차): 팔레트 양자화. 지금은 0 고정
+            float _PaletteBlend;   // 2D 팔레트 양자화 (DimensionFX가 2D 1, 3D 0)
+            TEXTURE2D(_PaletteTex);
+            float4 _PaletteTex_TexelSize;
+
+            // 가장 가까운 팔레트 색. 사람 눈에 가깝게 감마 공간(제곱근 근사)에서 거리를 잰다.
+            half3 NearestPaletteColor(half3 c)
+            {
+                half3 g = sqrt(max(c, 0));
+                half3 best = c;
+                half bestDist = 1e5;
+                int count = (int)_PaletteTex_TexelSize.z;
+                for (int i = 0; i < count; i++)
+                {
+                    half3 p = LOAD_TEXTURE2D(_PaletteTex, int2(i, 0)).rgb;
+                    half3 d = sqrt(p) - g;
+                    half dist = dot(d, d);
+                    if (dist < bestDist) { bestDist = dist; best = p; }
+                }
+                return best;
+            }
 
             half4 Frag(Varyings input) : SV_Target
             {
@@ -58,6 +78,7 @@ Shader "Game/PixelGrid"
 
                 float2 local = px - cell * size;
                 float onLine = (local.x < _GridLineWidth || local.y < _GridLineWidth) ? 1.0 : 0.0;
+                if (_PaletteBlend > 0) color.rgb = lerp(color.rgb, NearestPaletteColor(color.rgb), _PaletteBlend);
                 color.rgb *= 1.0 - onLine * lineAlpha;
                 return color;
             }

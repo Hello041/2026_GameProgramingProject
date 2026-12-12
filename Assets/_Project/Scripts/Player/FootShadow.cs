@@ -26,9 +26,11 @@ public class FootShadow : MonoBehaviour
         decal.enabled = found;
         if (!found) return;
 
-        // 상자는 발끝에서 시작해 표면 아래 surfaceDepth까지. 발끝 위로는 넓히지 않아 몸에 찍히지 않는다.
-        float length = hit.distance;
+        // 상자는 레이 시작점(발끝 위 surfaceDepth)부터 표면 아래 surfaceDepth까지.
+        // 발끝에서 시작하면 걷다가 발이 바닥에 몇 mm 묻힐 때 표면이 상자 밖으로 나가 그림자가 깜빡인다.
+        // 몸은 투명 스프라이트라 데칼이 찍히지 않는다.
+        float length = hit.distance + surfaceDepth;
         decal.size = new Vector3(decal.size.x, decal.size.y, length);
-        decal.pivot = new Vector3(decal.pivot.x, decal.pivot.y, length * 0.5f);
+        decal.pivot = new Vector3(decal.pivot.x, decal.pivot.y, length * 0.5f - surfaceDepth);
     }
 }

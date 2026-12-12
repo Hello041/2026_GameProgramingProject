@@ -16,7 +16,7 @@ MonoBehaviour:
   orthographicSize: 6
   fieldOfView: 35
   rotation: {x: 0, y: 0, z: 0}
-  distance: 40
+  distance: 60
   offset: {x: 0, y: 1, z: 0}
   pixelSize: 6
   followSmoothTime: 0.15

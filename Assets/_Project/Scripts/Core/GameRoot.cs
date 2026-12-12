@@ -9,6 +9,7 @@ public enum GameState
     Ready,
     Playing,
     Result,
+    FinalResult,
     Paused
 }
 
@@ -28,6 +29,8 @@ public class GameRoot : MonoBehaviour
     [SerializeField] private InputActionReference roomResetAction;
     [Tooltip("일시정지 (ESC)")]
     [SerializeField] private InputActionReference pauseAction;
+    [Tooltip("스테이지 결과를 보여 준 뒤 허브로 자동 이동하기까지 시간 (초)")]
+    [SerializeField] private float resultShowTime = 2f;
 
     public RunStats Stats => runStats;
     public GameState State { get; private set; } = GameState.Ready;
@@ -92,18 +95,45 @@ public class GameRoot : MonoBehaviour
     public void StartGame()
     {
         if (State != GameState.Ready) return;
+        FullReset();
         SetState(GameState.Playing);
     }
 
+    // 스테이지 마지막 포탈. 클리어를 저장하고 결과를 잠깐 보여 준 뒤 허브로 간다. 최종 스테이지는 버튼으로 넘어간다.
     public void ClearGame()
     {
         if (State != GameState.Playing) return;
+        int section = runStats.CurrentRoom.Section;
+        runStats.ClearSection(section);
+        if (section == runStats.FinalSection)
+        {
+            SetState(GameState.FinalResult);
+            return;
+        }
         SetState(GameState.Result);
+        StartCoroutine(ReturnToHubAfterResult());
+    }
+
+    private IEnumerator ReturnToHubAfterResult()
+    {
+        yield return new WaitForSeconds(resultShowTime);
+        ReturnToHub();
+    }
+
+    // 결과 화면 → 허브 중앙에 2D로 선다. 허브·스테이지 퍼즐은 그대로 (최종 결과의 [계속] 버튼, 스테이지 안 일시정지 [허브로]도 쓴다).
+    // 일시정지에서 오면 그 스테이지 기록은 저장하지 않고 버린다(다시 들어가면 스테이지 리셋·타이머 0).
+    public void ReturnToHub()
+    {
+        bool fromPause = State == GameState.Paused && runStats.CurrentRoom.IsStage;
+        if (!fromPause && State != GameState.Result && State != GameState.FinalResult) return;
+        runStats.PassCheckpoint(runStats.HubCenter);
+        ResetAll(ResetScope.Respawn);
+        SetState(GameState.Playing);
     }
 
     public void RestartGame()
     {
-        ResetAll(ResetScope.Full);
+        FullReset();
         SetState(GameState.Playing);
     }
 
@@ -123,8 +153,15 @@ public class GameRoot : MonoBehaviour
 
     public void ReturnToTitle()
     {
-        ResetAll(ResetScope.Full);
+        FullReset();
         SetState(GameState.Ready);
+    }
+
+    // 시작 위치를 진행 저장으로 정한 뒤 전부 초기화한다.
+    private void FullReset()
+    {
+        runStats.MoveToStart();
+        ResetAll(ResetScope.Full);
     }
 
     // 낙하 횟수는 판정하는 순간에 올린다.
@@ -163,8 +200,13 @@ public class GameRoot : MonoBehaviour
         // 출구 바닥 위로 뛰어 있던 높이. 리셋으로 옮겨지기 전에 잰다.
         Vector3 exitPos = player.Position;
         float jumpHeight = Mathf.Max(0f, exitPos.y - player.StandingY(exitPos));
+        // 구간이 바뀔 때: 튜토리얼을 나가면 클리어 저장, 스테이지에 들어가면 그 스테이지 퍼즐·타이머 초기화.
+        Room fromRoom = runStats.CurrentRoom;
+        bool enteringStage = room.IsStage && room.Section != fromRoom.Section;
+        if (fromRoom.Section == 1 && room.Section != 1) runStats.ClearSection(1);
         runStats.PassCheckpoint(arrival);
-        ResetAll(ResetScope.Respawn);
+        ResetAll(enteringStage ? ResetScope.Stage : ResetScope.Respawn);
+        if (enteringStage) runStats.StartStage();
         cameraController.SlideIn(exit.Direction);
         if (!room.HasCameraBounds) return;
 
@@ -179,9 +221,11 @@ public class GameRoot : MonoBehaviour
         player.PlaceAndWalk(from, to, cameraController.SlideTime);
     }
 
-    // 퍼즐 오브젝트의 OnReset이 묻는다: Respawn은 그대로, Room은 현재 룸 소속만, Full은 전부.
+    // 퍼즐 오브젝트의 OnReset이 묻는다: Respawn은 그대로, Room은 현재 룸 소속만, Stage는 현재 구간 전체, Full은 전부.
     public bool ShouldResetPuzzle(Room room, ResetScope scope) =>
-        scope == ResetScope.Full || (scope == ResetScope.Room && room == runStats.CurrentRoom);
+        scope == ResetScope.Full
+        || (scope == ResetScope.Room && room == runStats.CurrentRoom)
+        || (scope == ResetScope.Stage && room.Section == runStats.CurrentRoom.Section);
 
     private void ResetAll(ResetScope scope)
     {

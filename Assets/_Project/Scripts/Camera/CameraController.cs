@@ -14,6 +14,8 @@ public class CameraController : MonoBehaviour, IResettable
     private CameraPreset current;
     private Vector3 followPoint;
     private Vector3 followVelocity;
+    // 따라가는 실제 위치. 2D에서는 화면에 이 값을 도트 격자 단위로 맞춰 둔다(지형 도트가 떨리지 않게).
+    private Vector3 smoothPosition;
     private Coroutine transitionRoutine;
     private bool snapPending = true;
     // 룸 이동 슬라이드: 시작 오프셋과 경과 시간
@@ -50,7 +52,8 @@ public class CameraController : MonoBehaviour, IResettable
             followPoint = target.position;
             followVelocity = Vector3.zero;
             current.ApplyLens(cam);
-            transform.SetPositionAndRotation(TargetPosition(current) + SlideOffset(), current.Rotation);
+            smoothPosition = TargetPosition(current) + SlideOffset();
+            transform.SetPositionAndRotation(SnapToDots(smoothPosition), current.Rotation);
             return;
         }
 
@@ -60,11 +63,22 @@ public class CameraController : MonoBehaviour, IResettable
         if (slideTime < transition.RoomSlideTime)
         {
             slideTime += Time.deltaTime;
-            transform.position = TargetPosition(current) + SlideOffset();
-            return;
+            smoothPosition = TargetPosition(current) + SlideOffset();
         }
-        transform.position = Vector3.SmoothDamp(transform.position, TargetPosition(current),
-            ref followVelocity, current.FollowSmoothTime);
+        else
+        {
+            smoothPosition = Vector3.SmoothDamp(smoothPosition, TargetPosition(current),
+                ref followVelocity, current.FollowSmoothTime);
+        }
+        transform.position = SnapToDots(smoothPosition);
+    }
+
+    // 2D 직교에서만: 도트 한 칸(화면 픽셀 PixelSize개)의 월드 크기 단위로 X·Y를 맞춘다.
+    private Vector3 SnapToDots(Vector3 position)
+    {
+        if (!current.Orthographic) return position;
+        float dot = current.OrthographicSize * 2f * current.PixelSize / cam.pixelHeight;
+        return new Vector3(Mathf.Round(position.x / dot) * dot, Mathf.Round(position.y / dot) * dot, position.z);
     }
 
     // 룸 출구 순간이동 직후(리셋 뒤) 부른다. 넘어온 쪽으로 한 화면 떨어진 곳에서 시작해 제자리로 밀려 들어온다.
@@ -139,6 +153,7 @@ public class CameraController : MonoBehaviour, IResettable
         }
 
         current = to;
+        smoothPosition = transform.position;
         followVelocity = Vector3.zero;
         transitionRoutine = null;
     }

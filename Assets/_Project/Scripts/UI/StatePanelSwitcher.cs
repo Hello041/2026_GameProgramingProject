@@ -5,11 +5,14 @@ public class StatePanelSwitcher : MonoBehaviour
     [SerializeField] private GameObject readyPanel;
     [SerializeField] private GameObject hudPanel;
     [SerializeField] private GameObject resultPanel;
+    [SerializeField] private GameObject finalResultPanel;
     [SerializeField] private GameObject pausePanel;
+    [Tooltip("일시정지 [허브로] 버튼: 스테이지 안에서만 보임")]
+    [SerializeField] private GameObject pauseHubButton;
 
     private void Awake()
     {
-        if (readyPanel == null || hudPanel == null || resultPanel == null || pausePanel == null)
+        if (readyPanel == null || hudPanel == null || resultPanel == null || finalResultPanel == null || pausePanel == null || pauseHubButton == null)
             Debug.LogError("StatePanelSwitcher: 패널 참조가 비어 있습니다.", this);
     }
 
@@ -29,6 +32,8 @@ public class StatePanelSwitcher : MonoBehaviour
         readyPanel.SetActive(state == GameState.Ready);
         hudPanel.SetActive(state == GameState.Playing || state == GameState.Paused);
         resultPanel.SetActive(state == GameState.Result);
+        finalResultPanel.SetActive(state == GameState.FinalResult);
         pausePanel.SetActive(state == GameState.Paused);
+        if (state == GameState.Paused) pauseHubButton.SetActive(GameRoot.Instance.Stats.CurrentRoom.IsStage);
     }
 }

@@ -19,9 +19,9 @@ public class PushableBlock : MonoBehaviour, IResettable
 
     [Header("이동")]
     [SerializeField] private float stepX = 1f;
-    [SerializeField] private float stepZ = 4f;
+    [SerializeField] private float stepZ = 1f;
     [SerializeField] private float moveTimeX = 0.25f;
-    [SerializeField] private float moveTimeZ = 0.5f;
+    [SerializeField] private float moveTimeZ = 0.25f;
 
     [Header("겉모습")]
     [Tooltip("대기 시간이 찰 때까지 미는 방향으로 기울어지는 거리 (m)")]
@@ -32,6 +32,14 @@ public class PushableBlock : MonoBehaviour, IResettable
     [SerializeField] private float failShakeTime = 0.25f;
     [Tooltip("아래 바닥 검사 거리 (m)")]
     [SerializeField] private float floorCheckDistance = 0.15f;
+    [Tooltip("멈출 때 흔들림 시간 (초)")]
+    [SerializeField] private float stopShakeTime = 0.12f;
+    [SerializeField] private AudioSource sfx;
+    [Tooltip("밀려 움직이기 시작할 때: 마찰·긁힘")]
+    [SerializeField] private AudioClip scrapeClip;
+    [SerializeField] private AudioClip stopClip;
+    [Tooltip("움직이는 동안 바닥에서 이는 먼지")]
+    [SerializeField] private ParticleSystem dust;
 
     // 옆에 닿아 있기만 한 콜라이더를 막힘으로 보지 않도록 검사 상자를 줄이는 두께
     private const float Skin = 0.02f;
@@ -56,7 +64,7 @@ public class PushableBlock : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        if (rb == null || box == null || visual == null || config == null)
+        if (rb == null || box == null || visual == null || config == null || sfx == null || scrapeClip == null || stopClip == null || dust == null)
             Debug.LogError("PushableBlock: 인스펙터 참조가 비어 있습니다.", this);
         startPosition = rb.position;
         boundsOffset = box.bounds.center - rb.position;
@@ -118,7 +126,12 @@ public class PushableBlock : MonoBehaviour, IResettable
             Vector3 next = Vector3.Lerp(moveFrom, moveTo, easeOut);
             if (grabber != null) grabber.Carry(next - rb.position);
             rb.MovePosition(next);
-            if (moveElapsed >= moveDuration) isMoving = false;
+            if (moveElapsed >= moveDuration)
+            {
+                isMoving = false;
+                failShakeLeft = stopShakeTime;
+                sfx.PlayOneShot(stopClip);
+            }
         }
 
         // 지난 물리 프레임에 아무도 밀지 않았으면 대기 시간을 처음부터 센다.
@@ -147,6 +160,8 @@ public class PushableBlock : MonoBehaviour, IResettable
         moveDuration = alongX ? moveTimeX : moveTimeZ;
         moveElapsed = 0f;
         isMoving = true;
+        sfx.PlayOneShot(scrapeClip);
+        dust.Play();
         return true;
     }
 
@@ -180,7 +195,12 @@ public class PushableBlock : MonoBehaviour, IResettable
 
     public void OnReset(ResetScope scope)
     {
-        if (!GameRoot.Instance.ShouldResetPuzzle(room, scope)) return;
+        if (GameRoot.Instance.ShouldResetPuzzle(room, scope)) ReturnToStart();
+    }
+
+    // 룸 리셋, 그리고 밑의 유령 발판이 사라질 때(GhostPlatform) 처음 자리로 돌아간다.
+    public void ReturnToStart()
+    {
         isMoving = false;
         grabber = null;
         pushTime = 0f;
@@ -189,5 +209,12 @@ public class PushableBlock : MonoBehaviour, IResettable
         rb.position = startPosition;
         transform.position = startPosition;
         visual.localPosition = Vector3.zero;
+    }
+
+    // 유령 발판이 사라져 돌아왔을 때: 시작 자리에 먼지로 짧게 표시한다.
+    public void ReturnToStartWithMark()
+    {
+        ReturnToStart();
+        dust.Play();
     }
 }

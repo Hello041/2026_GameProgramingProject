@@ -14,6 +14,12 @@ public class DimensionFX : MonoBehaviour, IResettable
     [SerializeField] private Camera cam;
     [Tooltip("파동 중심 (플레이어)")]
     [SerializeField] private Transform waveTarget;
+    [SerializeField] private AudioSource sfx;
+    [Tooltip("채우기 시작: 디지털 압축")]
+    [SerializeField] private AudioClip fillClip;
+    [Tooltip("풀어내기 시작: 2D는 8비트, 3D는 넓게 퍼지는 음")]
+    [SerializeField] private AudioClip release2DClip;
+    [SerializeField] private AudioClip release3DClip;
 
     private static readonly int PixelSizeId = Shader.PropertyToID("_PixelSize");
     private static readonly int GridLineAlphaId = Shader.PropertyToID("_GridLineAlpha");
@@ -29,11 +35,11 @@ public class DimensionFX : MonoBehaviour, IResettable
     private void Awake()
     {
         if (dimensionMode == null || transition == null || preset2D == null || preset3D == null
-            || cam == null || waveTarget == null)
+            || cam == null || waveTarget == null || sfx == null || fillClip == null || release2DClip == null || release3DClip == null)
             Debug.LogError("DimensionFX: 인스펙터 참조가 비어 있습니다.", this);
 
-        Shader.SetGlobalFloat(PaletteBlendId, 0f);
         ApplyStyle(preset2D.PixelSize);
+        Shader.SetGlobalFloat(PaletteBlendId, 1f);
     }
 
     private void OnEnable()
@@ -52,31 +58,35 @@ public class DimensionFX : MonoBehaviour, IResettable
         if (GameRoot.Instance != null) GameRoot.Instance.Unregister(this);
         // 전역 값은 플레이 모드가 끝나도 남으므로, 에디터 화면이 픽셀화된 채 남지 않게 끈다.
         ApplyStyle(1f);
+        Shader.SetGlobalFloat(PaletteBlendId, 0f);
     }
 
     private void HandleSwitchStarted(Dimension mode, float targetZ)
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
         float to = (mode == Dimension.Mode2D ? preset2D : preset3D).PixelSize;
-        fxRoutine = StartCoroutine(Play(currentPixelSize, to, 0f));
+        fxRoutine = StartCoroutine(Play(currentPixelSize, to, mode == Dimension.Mode2D, 0f));
     }
 
     // 채우기가 끝나는 순간 GameRoot의 리셋(OnReset)이 이 코루틴을 멈춘다.
     private void HandleResetCover()
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
-        fxRoutine = StartCoroutine(Play(currentPixelSize, preset2D.PixelSize, 0f));
+        fxRoutine = StartCoroutine(Play(currentPixelSize, preset2D.PixelSize, true, 0f));
     }
 
     // 리셋 직후 같은 프레임에 불려, 화면이 다 덮인 시점부터 이어서 재생한다.
     private void HandleResetRelease()
     {
         if (fxRoutine != null) StopCoroutine(fxRoutine);
-        fxRoutine = StartCoroutine(Play(preset2D.PixelSize, preset2D.PixelSize, transition.BlendStart));
+        fxRoutine = StartCoroutine(Play(preset2D.PixelSize, preset2D.PixelSize, true, transition.BlendStart));
     }
 
-    private IEnumerator Play(float from, float to, float startTime)
+    // to2D: 풀어내기부터 2D 팔레트(24색)를 켤지
+    private IEnumerator Play(float from, float to, bool to2D, float startTime)
     {
+        if (startTime <= 0f) sfx.PlayOneShot(fillClip);
+        bool released = false;
         float grid = transition.GridPixelSize;
         float alpha = transition.GridLineAlpha;
         float fillEnd = transition.BlendStart;
@@ -98,6 +108,12 @@ public class DimensionFX : MonoBehaviour, IResettable
             }
             else
             {
+                if (!released)
+                {
+                    released = true;
+                    sfx.PlayOneShot(to2D ? release2DClip : release3DClip);
+                    Shader.SetGlobalFloat(PaletteBlendId, to2D ? 1f : 0f);
+                }
                 SetLayers(to, 0f, grid, alpha);
                 float k = Mathf.InverseLerp(releaseStart, transition.Duration, time);
                 Shader.SetGlobalFloat(WaveRadiusId, maxRadius * k);
@@ -138,5 +154,6 @@ public class DimensionFX : MonoBehaviour, IResettable
         if (fxRoutine != null) StopCoroutine(fxRoutine);
         fxRoutine = null;
         ApplyStyle(preset2D.PixelSize);
+        Shader.SetGlobalFloat(PaletteBlendId, 1f);
     }
 }
