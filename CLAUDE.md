@@ -33,7 +33,7 @@ Assets/_Project/
     Debug/       개발용 도구 (최종 빌드에서는 동작하지 않음). 배치 도구 `TerrainChunk`(사용자 요청으로 만든 에디터 전용 도구)
   Settings/      ScriptableObject 설정 에셋, Input Actions
   Prefabs/  Materials/  Shaders/  Textures/  Fonts/(Neo둥근모, OFL — 라이선스 전문 `Assets/StreamingAssets/Licenses/`)  Audio/(합성 효과음)
-  Art/           사용하는 외부 모델·텍스처 복사본 (Kenney/Platformer, Kenney/Forest), Owlet 애니메이션
+  Art/           사용하는 외부 모델·텍스처 복사본 (Kenney/Platformer, Kenney/Forest), Owlet 애니메이션, Title/(타이틀 카메라 애니메이션)
 Assets/Kenney/      Kenney 원본 (git 제외, 참조 금지)
 Assets/ThirdParty/  재배포 금지 에셋 원본 (git 제외, 직접 참조)
 Docs/
