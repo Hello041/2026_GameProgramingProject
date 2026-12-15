@@ -60306,7 +60306,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1567076211774338210, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -15
+      value: -13
       objectReference: {fileID: 0}
     - target: {fileID: 1567076211774338210, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: m_LocalRotation.w
@@ -60343,7 +60343,7 @@ PrefabInstance:
     - target: {fileID: 1932563712466455077, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 4300000, guid: 6983cc48e7e584d4f873d625b11fe6e7, type: 2}
+      objectReference: {fileID: 4300000, guid: a57de2a55e97c1d4e9c5d8636c510c8c, type: 2}
     - target: {fileID: 6686546557342582041, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: sfx
       value: 
@@ -60362,7 +60362,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6686546557342582041, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: positionB.z
-      value: -15
+      value: -13
       objectReference: {fileID: 0}
     - target: {fileID: 6686546557342582041, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: moveDuration
@@ -60370,7 +60370,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8796492513244033937, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: depth
-      value: 6
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8796492513244033937, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: width
@@ -60382,7 +60382,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8796492513244033937, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: builtKey
-      value: 3x4x6|0|False|0|TerrainChunkTiles_Moving
+      value: 3x4x2|0|False|0|TerrainChunkTiles_Moving
       objectReference: {fileID: 0}
     - target: {fileID: 8977516966400821504, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -60398,7 +60398,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9222721053321555238, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: m_Size.z
-      value: 6
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 9222721053321555238, guid: c6c1f289ac988ca488a09b8526fadfdd, type: 3}
       propertyPath: m_Center.x
