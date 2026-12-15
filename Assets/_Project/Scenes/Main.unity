@@ -43335,6 +43335,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1058396632}
     m_Modifications:
+    - target: {fileID: 380251731744245769, guid: b077a22ea9001bd49b652fbd7d52f30e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.2727273
+      objectReference: {fileID: 0}
     - target: {fileID: 1643177116811630433, guid: b077a22ea9001bd49b652fbd7d52f30e, type: 3}
       propertyPath: m_Name
       value: Ladder
@@ -130180,6 +130184,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 897840329}
     m_Modifications:
+    - target: {fileID: 380251731744245769, guid: b077a22ea9001bd49b652fbd7d52f30e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.2142856
+      objectReference: {fileID: 0}
     - target: {fileID: 1643177116811630433, guid: b077a22ea9001bd49b652fbd7d52f30e, type: 3}
       propertyPath: m_Name
       value: Ladder
