@@ -17,10 +17,25 @@ public class PlayerBody : MonoBehaviour
     public float Radius => body.radius;
 
     // point 아래 World 윗면에 섰을 때의 Rigidbody Y. 아래에 아무것도 없으면 point.y 그대로.
-    public float StandingY(Vector3 point) =>
-        Physics.Raycast(point, Vector3.down, out RaycastHit hit, Mathf.Infinity, groundMask, QueryTriggerInteraction.Ignore)
-            ? hit.point.y + body.height * 0.5f - body.center.y
-            : point.y;
+    // 2D는 2D 몸처럼 Z 전체에서 가장 가까운 윗면을 본다(다른 깊이 발판 위에 서 있을 때 그 아래 바닥을 재지 않게).
+    public float StandingY(Vector3 point, Dimension mode)
+    {
+        // 서 있는 윗면에 딱 붙은 출발점은 검사에서 빠지므로 조금 위에서 쏜다.
+        point += Vector3.up * body.radius;
+        RaycastHit hit;
+        bool found;
+        if (mode == Dimension.Mode2D)
+        {
+            Vector3 along = Vector3.forward * body2D.size.z * 0.5f;
+            found = Physics.CapsuleCast(point - along, point + along, 0.01f, Vector3.down, out hit, Mathf.Infinity,
+                groundMask, QueryTriggerInteraction.Ignore);
+        }
+        else
+        {
+            found = Physics.Raycast(point, Vector3.down, out hit, Mathf.Infinity, groundMask, QueryTriggerInteraction.Ignore);
+        }
+        return found ? hit.point.y + body.height * 0.5f - body.center.y : point.y - body.radius;
+    }
 
     private void Awake()
     {

@@ -34,7 +34,7 @@ public class PlayerController : MonoBehaviour, IResettable
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
     public Vector2 MoveInput => moveInput;
     public float BodyRadius => playerBody.Radius;
-    public float StandingY(Vector3 point) => playerBody.StandingY(point);
+    public float StandingY(Vector3 point) => playerBody.StandingY(point, Mode);
     // 룸 이동 연출로 걷는 중 (kinematic, 입력 없음)
     public bool IsWalking { get; private set; }
     public Vector3 WalkDirection => walkTarget - rb.position;
