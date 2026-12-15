@@ -13,7 +13,7 @@ public class AltarHintText : MonoBehaviour, IResettable
     [Tooltip("{0} = 스테이지 번호")]
     [SerializeField] private string enterHint = "스테이지 {0}\n<color=#B8DB8C>[E]</color> 들어가기";
     [Tooltip("{0} = 스테이지 번호, {1} = 먼저 깰 곳")]
-    [SerializeField] private string lockedHint = "스테이지 {0}\n잠김: {1}부터 깨세요";
+    [SerializeField] private string lockedHint = "스테이지 {0} 잠김\n<color=#B8DB8C>{1}</color> 클리어 후 열립니다";
     [SerializeField] private string blockedHint = "공간이 막혀 있어 2D로 돌아갈 수 없습니다";
     [SerializeField] private string grabHint = "<color=#B8DB8C>[F]</color> 블록 잡기";
     [SerializeField] private string pushHint = "<color=#B8DB8C>[F]</color> 누른 채 방향키로 밀기";
@@ -57,13 +57,13 @@ public class AltarHintText : MonoBehaviour, IResettable
         if (Time.time < blockedUntil) text.text = blockedHint;
         else if (player.CanUseAltar) text.text = switchHint;
         else if (player.CanEnter) text.text = string.Format(enterHint, player.Entrance.Destination.Section - 1);
-        else if (player.Entrance != null && player.Entrance.Locked)
-        {
-            int stage = player.Entrance.Destination.Section - 1;
-            text.text = string.Format(lockedHint, stage, stage == 1 ? "튜토리얼" : "스테이지 " + (stage - 1));
-        }
         else if (player.IsGrabbing) text.text = pushHint;
         else if (player.CanGrab) text.text = grabHint;
+        else if (player.LockedEntrance != null)
+        {
+            int stage = player.LockedEntrance.Destination.Section - 1;
+            text.text = string.Format(lockedHint, stage, stage == 1 ? "튜토리얼" : "스테이지 " + (stage - 1));
+        }
         else text.text = string.Empty;
         bubble.alpha = text.text.Length > 0 ? 1f : 0f;
     }

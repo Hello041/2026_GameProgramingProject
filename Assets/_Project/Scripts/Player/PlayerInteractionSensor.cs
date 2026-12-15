@@ -20,6 +20,8 @@ public class PlayerInteractionSensor : MonoBehaviour
     // E를 눌러야 들어가는 입구 (허브 스테이지 입구)
     public RoomExit Entrance { get; private set; }
     public TutorialHint Hint { get; private set; }
+    // 자물쇠 앞에 서 있는 잠긴 입구
+    public RoomExit LockedEntrance { get; private set; }
 
     private void Awake()
     {
@@ -50,6 +52,7 @@ public class PlayerInteractionSensor : MonoBehaviour
         JumpPad = null;
         Entrance = null;
         Hint = null;
+        LockedEntrance = null;
         touchedSwitches.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -68,6 +71,7 @@ public class PlayerInteractionSensor : MonoBehaviour
             }
             else if (hits[i].TryGetComponent(out Checkpoint checkpoint)) checkpoint.Pass();
             else if (hits[i].TryGetComponent(out TutorialHint hint)) Hint = hint;
+            else if (hits[i].TryGetComponent(out LockedEntranceNotice notice)) LockedEntrance = notice.Entrance;
         }
 
         UpdateSwitches(grounded);

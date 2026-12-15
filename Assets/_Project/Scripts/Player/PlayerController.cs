@@ -49,6 +49,7 @@ public class PlayerController : MonoBehaviour, IResettable
         && GameRoot.Instance.State == GameState.Playing && !dimensionMode.IsTransitioning;
 
     public RoomExit Entrance => sensor.Entrance;
+    public RoomExit LockedEntrance => sensor.LockedEntrance;
     public TutorialHint Hint => sensor.Hint;
     // 허브 입구 위에서 E로 들어갈 수 있는 상태 (제단이 겹치면 제단이 먼저).
     public bool CanEnter =>
