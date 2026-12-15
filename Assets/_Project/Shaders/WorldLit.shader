@@ -78,7 +78,9 @@ Shader "Game/WorldLit"
             float3 positionWS = TransformObjectToWorld(positionOS);
             float3 origin = TransformObjectToWorld(float3(0, 0, 0));
             float phase = _Time.y * _WindSpeed + origin.x * 0.7 + origin.z * 0.4;
-            float bend = _WindStrength * positionOS.y * positionOS.y;
+            // 실제(월드) 높이로 잰다. 모델 높이로 재면 줄여 놓은 풀이 제 키보다 크게 흔들린다.
+            float height = positionWS.y - origin.y;
+            float bend = _WindStrength * height * height;
             positionWS.x += sin(phase) * bend;
             positionWS.z += sin(phase * 0.8 + 1.3) * bend * 0.5;
             return positionWS;
