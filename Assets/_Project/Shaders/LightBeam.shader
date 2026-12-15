@@ -31,7 +31,7 @@ Shader "Game/LightBeam"
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half visible : TEXCOORD1; half fade : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half visible : TEXCOORD1; half round : TEXCOORD2; };
 
             Varyings Vert(Attributes input)
             {
@@ -40,7 +40,7 @@ Shader "Game/LightBeam"
                 output.uv = input.uv;
                 bool facesZ = abs(TransformObjectToWorldNormal(input.normalOS).z) > 0.5;
                 output.visible = facesZ ? unity_OrthoParams.w : 1;
-                output.fade = facesZ ? 1 : 0.25; // 커튼은 땅 폭을 거의 다 채운다
+                output.round = facesZ ? 0 : 1;
                 return output;
             }
 
@@ -54,7 +54,11 @@ Shader "Game/LightBeam"
                 half side = 1 - abs(input.uv.x * 2 - 1);
                 half up = 1 - input.uv.y;
                 half pulse = 1 - _PulseAmount * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed));
-                half alpha = _BaseColor.a * smoothstep(0, input.fade, side) * up * pulse * input.visible;
+                // 3D: 아랫변 가운데에서 둥글게 옅어진다. 가로는 4제곱이라 땅 폭을 거의 채우고 모서리만 둥글다.
+                half across = 1 - side;
+                half dome = smoothstep(0, 0.9, 1 - sqrt(across * across * across * across + input.uv.y * input.uv.y));
+                half shape = input.round > 0.5 ? dome : smoothstep(0, 1, side) * up;
+                half alpha = _BaseColor.a * shape * pulse * input.visible;
                 if (unity_OrthoParams.w > 0.5)
                 {
                     uint2 cell = (uint2)(input.positionCS.xy / max(_OuterPixelSize, 1)) % 4;
