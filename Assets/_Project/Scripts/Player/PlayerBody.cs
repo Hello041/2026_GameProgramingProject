@@ -34,15 +34,7 @@ public class PlayerBody : MonoBehaviour
         {
             found = Physics.Raycast(point, Vector3.down, out hit, Mathf.Infinity, groundMask, QueryTriggerInteraction.Ignore);
         }
-        return found ? hit.point.y + body.height * 0.5f - body.center.y : point.y - body.radius;
-    }
-
-    // 가는 방향 바로 앞에 maxStep 이하로 높은 윗면이 있으면 그만큼 올라설 높이, 없으면 0.
-    public float StepRise(Vector3 position, Vector3 direction, Dimension mode, float maxStep)
-    {
-        Vector3 front = position + direction.normalized * (body.radius + 0.05f);
-        float rise = StandingY(front, mode) - position.y;
-        return rise > 0.03f && rise <= maxStep ? rise : 0f;
+        return found ? hit.point.y + config.GroundHover + body.height * 0.5f - body.center.y : point.y - body.radius;
     }
 
     private void Awake()
@@ -61,6 +53,8 @@ public class PlayerBody : MonoBehaviour
         mode == Dimension.Mode2D
             ? RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotation
             : RigidbodyConstraints.FreezeRotation;
+
+    public float GroundGap { get; private set; }
 
     // 발밑 World 콜라이더. 없으면 null.
     public Collider FindGround(Dimension mode)
@@ -88,6 +82,8 @@ public class PlayerBody : MonoBehaviour
                 QueryTriggerInteraction.Ignore);
         }
 
+        // 발(아래 구) 끝에서 바닥까지 남은 틈 (PlayerController가 서 있는 높이를 맞출 때 씀).
+        GroundGap = found ? Mathf.Max(0f, hit.distance - (0.05f + body.radius - castRadius)) : 0f;
         return found ? hit.collider : null;
     }
 

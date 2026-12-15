@@ -251,8 +251,6 @@ public class PlayerController : MonoBehaviour, IResettable
         {
             velocity.x = direction.x * config.MoveSpeed;
             velocity.z = direction.z * config.MoveSpeed;
-            if (IsGrounded && velocity.y <= 0f)
-                rb.position += Vector3.up * playerBody.StepRise(rb.position, direction, Mode, config.StepHeight);
         }
         else if (IsGrounded)
         {
@@ -288,6 +286,15 @@ public class PlayerController : MonoBehaviour, IResettable
 
     private void ApplyGravity(ref Vector3 velocity)
     {
+        // 서 있으면 중력 대신 바닥 위 groundHover까지만 내려간다. 몸이 바닥에 닿으면 덩어리 이음새 모서리에 걸려 튄다.
+        if (IsGrounded && velocity.y <= 0f)
+        {
+            float above = playerBody.GroundGap - config.GroundHover;
+            // 바닥에 붙어 있으면(리스폰 직후 등) 띄울 만큼 바로 올린다(3 cm라 보이지 않음).
+            if (above < 0f) rb.position += Vector3.up * -above;
+            velocity.y = -Mathf.Max(0f, above) / Time.fixedDeltaTime;
+            return;
+        }
         float gravity = velocity.y > 0f ? config.RiseGravity : config.FallGravity;
         velocity.y -= gravity * Time.fixedDeltaTime;
     }

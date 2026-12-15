@@ -32727,6 +32727,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 361227479}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 22
@@ -50135,6 +50143,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 990893719}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 19
@@ -52433,6 +52449,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 2058259242}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 31.5
@@ -72969,6 +72993,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 714418297}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 35
@@ -80933,6 +80965,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 1186176841}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 7
@@ -97491,7 +97531,7 @@ MonoBehaviour:
   occluderMask:
     serializedVersion: 2
     m_Bits: 512
-  fadeAmount: 0.7
+  fadeAmount: 0.875
   fadeTime: 0.15
 --- !u!114 &1468935103
 MonoBehaviour:
@@ -128903,6 +128943,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[0]'
       value: 
       objectReference: {fileID: 1800061922}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 36.5
@@ -132732,6 +132780,14 @@ PrefabInstance:
       propertyPath: 'movers.Array.data[1]'
       value: 
       objectReference: {fileID: 922510218}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Size.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8511043558299937283, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
+      propertyPath: m_Center.y
+      value: -0.125
+      objectReference: {fileID: 0}
     - target: {fileID: 9048205195452411000, guid: eab6baf86f953cd4d8384eb39372a039, type: 3}
       propertyPath: m_LocalPosition.x
       value: 45

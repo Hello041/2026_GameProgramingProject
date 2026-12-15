@@ -7,8 +7,6 @@ public class PlayerMovementConfig : ScriptableObject
     [SerializeField] private float moveSpeed = 6f;
     [Tooltip("접지 상태에서 입력이 없을 때 수평 감속 (m/s²)")]
     [SerializeField] private float groundDeceleration = 60f;
-    [Tooltip("걸어서 바로 올라서는 턱 높이 (제단 받침 0.15 m). 캡슐이 모서리에 걸려 버벅이지 않게")]
-    [SerializeField] private float stepHeight = 0.2f;
 
     [Header("점프")]
     [SerializeField] private float jumpHeight = 2f;
@@ -19,6 +17,8 @@ public class PlayerMovementConfig : ScriptableObject
     [SerializeField] private float jumpBufferTime = 0.1f;
 
     [Header("접지 판정")]
+    [Tooltip("서 있을 때 몸을 바닥에서 띄우는 높이. 바닥 덩어리 이음새 모서리에 닿아 튀지 않게 (물리 contactOffset 0.01보다 크게)")]
+    [SerializeField] private float groundHover = 0.03f;
     [Tooltip("캡슐 바닥 아래로 검사하는 거리")]
     [SerializeField] private float groundCheckDistance = 0.08f;
     [Tooltip("3D→2D 겹침 검사 모양을 2D 몸보다 줄이는 두께. 발밑 윗면·옆면 접촉은 겹침으로 보지 않는다")]
@@ -47,10 +47,10 @@ public class PlayerMovementConfig : ScriptableObject
 
     public float MoveSpeed => moveSpeed;
     public float GroundDeceleration => groundDeceleration;
-    public float StepHeight => stepHeight;
     public float CoyoteTime => coyoteTime;
     public float JumpBufferTime => jumpBufferTime;
     public float GroundCheckDistance => groundCheckDistance;
+    public float GroundHover => groundHover;
     public float OverlapCheckInset => overlapCheckInset;
     public float ClimbSpeed => climbSpeed;
     public float FacingTurnSpeed => facingTurnSpeed;
