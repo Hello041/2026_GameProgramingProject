@@ -114,6 +114,12 @@ MonoBehaviour:
   shakeFrequency: 50
   failShakeTime: 0.25
   floorCheckDistance: 0.15
+  stopShakeTime: 0.12
+  sfx: {fileID: 0}
+  scrapeClip: {fileID: 0}
+  stopClip: {fileID: 0}
+  failClip: {fileID: 8300000, guid: 263253400e1f5454492d85599fc535da, type: 3}
+  dust: {fileID: 0}
 --- !u!1 &5630608525981519640
 GameObject:
   m_ObjectHideFlags: 0

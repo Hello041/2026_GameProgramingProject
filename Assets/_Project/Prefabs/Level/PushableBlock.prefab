@@ -120,6 +120,7 @@ MonoBehaviour:
   sfx: {fileID: 1856991542149394974}
   scrapeClip: {fileID: 8300000, guid: d54b01a8a2f420b45a93ceb5f6762d28, type: 3}
   stopClip: {fileID: 8300000, guid: e1cae58efd7358c4aae8b0ce311b6114, type: 3}
+  failClip: {fileID: 8300000, guid: 263253400e1f5454492d85599fc535da, type: 3}
   dust: {fileID: 8653189077452354347}
 --- !u!82 &1856991542149394974
 AudioSource:

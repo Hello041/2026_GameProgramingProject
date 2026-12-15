@@ -38,6 +38,8 @@ public class PushableBlock : MonoBehaviour, IResettable
     [Tooltip("밀려 움직이기 시작할 때: 마찰·긁힘")]
     [SerializeField] private AudioClip scrapeClip;
     [SerializeField] private AudioClip stopClip;
+    [Tooltip("못 미는 방향으로 밀었을 때 (떨림과 함께)")]
+    [SerializeField] private AudioClip failClip;
     [Tooltip("움직이는 동안 바닥에서 이는 먼지")]
     [SerializeField] private ParticleSystem dust;
 
@@ -64,7 +66,7 @@ public class PushableBlock : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        if (rb == null || box == null || visual == null || config == null || sfx == null || scrapeClip == null || stopClip == null || dust == null)
+        if (rb == null || box == null || visual == null || config == null || sfx == null || scrapeClip == null || stopClip == null || failClip == null || dust == null)
             Debug.LogError("PushableBlock: 인스펙터 참조가 비어 있습니다.", this);
         startPosition = rb.position;
         boundsOffset = box.bounds.center - rb.position;
@@ -113,7 +115,11 @@ public class PushableBlock : MonoBehaviour, IResettable
         if (pushTime < config.PushDelay) return;
 
         pushTime = 0f;
-        if (!TryMove(pushDirection)) failShakeLeft = failShakeTime;
+        if (!TryMove(pushDirection))
+        {
+            failShakeLeft = failShakeTime;
+            sfx.PlayOneShot(failClip);
+        }
     }
 
     private void FixedUpdate()
