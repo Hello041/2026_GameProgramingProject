@@ -4,13 +4,13 @@ using UnityEngine;
 public class PlayerMovementConfig : ScriptableObject
 {
     [Header("이동")]
-    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 6f;
     [Tooltip("접지 상태에서 입력이 없을 때 수평 감속 (m/s²)")]
     [SerializeField] private float groundDeceleration = 60f;
 
     [Header("점프")]
     [SerializeField] private float jumpHeight = 2f;
-    [SerializeField] private float timeToApex = 0.4f;
+    [SerializeField] private float timeToApex = 0.33f;
     [SerializeField] private float fallGravityMultiplier = 1.5f;
     [Tooltip("0.1초를 넘기지 않는다 (명세 2.3)")]
     [SerializeField] private float coyoteTime = 0.1f;
@@ -23,7 +23,7 @@ public class PlayerMovementConfig : ScriptableObject
     [SerializeField] private float overlapCheckInset = 0.05f;
 
     [Header("사다리")]
-    [SerializeField] private float climbSpeed = 3f;
+    [SerializeField] private float climbSpeed = 4f;
 
     [Header("바라보는 방향 (겉모습만)")]
     [Tooltip("3D에서 이동 방향으로 도는 속도 (도/초)")]

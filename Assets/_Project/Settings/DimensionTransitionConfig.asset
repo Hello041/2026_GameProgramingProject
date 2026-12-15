@@ -18,4 +18,4 @@ MonoBehaviour:
   blendEnd: 0.7
   gridPixelSize: 16
   gridLineAlpha: 0.3
-  roomSlideTime: 0.8
+  roomSlideTime: 0.4

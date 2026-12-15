@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5562d94834ef3dc49a7a988f3bc0c720, type: 3}
   m_Name: PlayerMovementConfig
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovementConfig
-  moveSpeed: 5
+  moveSpeed: 6
   groundDeceleration: 60
   jumpHeight: 2
-  timeToApex: 0.4
+  timeToApex: 0.33
   fallGravityMultiplier: 1.5
   coyoteTime: 0.1
   jumpBufferTime: 0.1
   groundCheckDistance: 0.08
   overlapCheckInset: 0.05
-  climbSpeed: 3
+  climbSpeed: 4
   facingTurnSpeed: 720
   facingSideThreshold: 0.2
   pushDelay: 0.2
