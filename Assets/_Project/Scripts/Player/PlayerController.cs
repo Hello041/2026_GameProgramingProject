@@ -37,6 +37,8 @@ public class PlayerController : MonoBehaviour, IResettable
     public float StandingY(Vector3 point) => playerBody.StandingY(point, Mode);
     // 룸 이동 연출로 걷는 중 (kinematic, 입력 없음)
     public bool IsWalking { get; private set; }
+    // 허브 입구를 고른 뒤 들어가기 전까지 제자리 고정 (kinematic, 입력 없음, 걷는 모습 없음)
+    public bool IsHeld { get; private set; }
     public Vector3 WalkDirection => walkTarget - rb.position;
 
     // 제단 위에서 E를 누를 수 있는 상태. HUD 안내도 이 값을 쓴다.
@@ -391,7 +393,7 @@ public class PlayerController : MonoBehaviour, IResettable
     private void UpdateFrozen()
     {
         GameState state = GameRoot.Instance.State;
-        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isTransitioning || IsWalking;
+        bool frozen = (state != GameState.Playing && state != GameState.Paused) || isTransitioning || IsWalking || IsHeld;
         if (frozen == rb.isKinematic) return;
 
         if (frozen)
@@ -408,10 +410,17 @@ public class PlayerController : MonoBehaviour, IResettable
         if (!frozen) rb.linearVelocity = Vector3.zero;
     }
 
+    public void Hold()
+    {
+        IsHeld = true;
+        UpdateFrozen();
+    }
+
     public void OnReset(ResetScope scope)
     {
         isTransitioning = false;
         IsWalking = false;
+        IsHeld = false;
         IsClimbing = false;
         IsGrounded = false;
         GroundCollider = null;

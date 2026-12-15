@@ -33,6 +33,8 @@ public class GameRoot : MonoBehaviour
     [SerializeField] private float resultShowTime = 2f;
     [Tooltip("허브 입구를 고른 뒤 들어가기까지 멈춰 연출을 보여 주는 시간 (초)")]
     [SerializeField] private float stageEnterDelay = 0.6f;
+    [Tooltip("스테이지에 들어갈 때 화면을 덮고 배너를 띄우는 연출")]
+    [SerializeField] private StageIntro stageIntro;
     [SerializeField] private AudioSource sfx;
     [Tooltip("룸 출구로 넘어갈 때")]
     [SerializeField] private AudioClip travelClip;
@@ -58,7 +60,7 @@ public class GameRoot : MonoBehaviour
             return;
         }
         Instance = this;
-        if (runStats == null || dimensionMode == null || cameraController == null || player == null || roomResetAction == null || pauseAction == null || sfx == null || travelClip == null || clearClip == null)
+        if (runStats == null || dimensionMode == null || cameraController == null || player == null || roomResetAction == null || pauseAction == null || sfx == null || travelClip == null || clearClip == null || stageIntro == null)
             Debug.LogError("GameRoot: 인스펙터 참조가 비어 있습니다.", this);
     }
 
@@ -72,7 +74,7 @@ public class GameRoot : MonoBehaviour
     {
         // 막혀 있는 동안 누르기 시작한 R은 떼고 다시 눌러야 한다.
         if (roomResetAction.action.WasPressedThisFrame())
-            roomResetPressAccepted = State == GameState.Playing && !dimensionMode.IsTransitioning && !player.IsWalking;
+            roomResetPressAccepted = State == GameState.Playing && !dimensionMode.IsTransitioning && !player.IsWalking && !player.IsHeld;
         if (roomResetAction.action.WasPerformedThisFrame() && CanRoomReset) RespawnToCheckpoint(true);
 
         if (pauseAction.action.WasPressedThisFrame())
@@ -84,7 +86,7 @@ public class GameRoot : MonoBehaviour
 
     // R 길게 누르기를 받는 상태. 게이지 표시도 이 값을 쓴다.
     public bool CanRoomReset =>
-        roomResetPressAccepted && State == GameState.Playing && !dimensionMode.IsTransitioning && !player.IsWalking;
+        roomResetPressAccepted && State == GameState.Playing && !dimensionMode.IsTransitioning && !player.IsWalking && !player.IsHeld;
 
     private void OnDestroy()
     {
@@ -157,6 +159,16 @@ public class GameRoot : MonoBehaviour
         SetState(GameState.Playing);
     }
 
+    // 타이틀 [종료]. 진행은 스테이지를 깰 때 이미 저장된다.
+    public void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
     public void RestartGame()
     {
         FullReset();
@@ -218,20 +230,28 @@ public class GameRoot : MonoBehaviour
 
     // 룸 출구에 닿음(2D 화면 밖). 낙하 리스폰과 같은 리셋으로 2D·도착 룸에 옮기고(퍼즐 유지),
     // 카메라가 넘어온 쪽에서 먼저 밀려 들어온 뒤 플레이어가 화면 밖에서 도착 체크포인트까지 뒤따라 걷는다.
-    // 허브 입구 E: 그 자리에 멈춰 고른 연출(소리·빛·깃발)을 보여 준 뒤 들어간다.
+    // 허브 입구 E: 그 자리에 멈춰 고른 연출(소리·빛·깃발)을 보여 주고, 화면을 덮은 사이 스테이지 첫 체크포인트에 바로 세운 뒤
+    // 밝히며 "Stage N" 배너를 띄운다. 룸 출구와 달리 걸어 들어오지 않는다.
     public void EnterStage(RoomExit exit)
     {
-        if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
+        if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking || player.IsHeld) return;
         StartCoroutine(EnterStageRoutine(exit));
     }
 
     private IEnumerator EnterStageRoutine(RoomExit exit)
     {
-        // 제자리 걷기로 고정·입력 차단(일시정지 중에는 시간이 멈춰 같이 기다린다).
-        player.PlaceAndWalk(player.Position, player.Position, stageEnterDelay);
+        // 제자리 고정·입력 차단. 스테이지 리셋(OnReset)에서 풀린다. 일시정지 중에는 시간이 멈춰 같이 기다린다.
+        player.Hold();
         exit.PlaySelected(stageEnterDelay);
-        while (player.IsWalking) yield return null;
-        TravelThrough(exit);
+        yield return new WaitForSeconds(stageEnterDelay);
+        yield return stageIntro.FadeOut();
+        if (State != GameState.Playing) yield break; // 덮는 중에 메인으로 나감 (다음 시작의 전체 리셋이 고정을 푼다)
+
+        Checkpoint arrival = exit.Arrival;
+        runStats.PassCheckpoint(arrival);
+        ResetAll(ResetScope.Stage);
+        runStats.StartStage();
+        stageIntro.Play(arrival.Room.Section - 1);
     }
 
     public void TravelThrough(RoomExit exit)

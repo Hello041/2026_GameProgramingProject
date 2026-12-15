@@ -319,3 +319,7 @@
 
 - **제목 확정 (12-15)**: **Owlet's View**(시점 전환 + 주인공 부엉이). 타이틀 화면 `ReadyPanel/TitleText`, 명세·CLAUDE.md 반영. Player Settings의 Product Name은 그대로(바꾸면 `PlayerPrefs` 저장 위치가 바뀌어 진행·기록이 사라짐).
 
+- **스테이지 입장 연출 (12-15, 사용자 요청)**: 입구 선택 연출 뒤 페이드 아웃 → 스테이지 첫 체크포인트에 바로 섬(걸어 들어오기 없음) → 페이드 인 + "Stage N" 배너. `UI/StageIntro.cs`(덮개·배너, 메인으로 나가면 지움), `GameRoot.EnterStageRoutine`. MCP: Canvas/`StageIntro`(Fade·Banner/Text, PausePanel 바로 아래 순서), GameRoot 연결. 타이틀 제목 양옆 장식을 제목 폭에 맞춰 ±424로. 플레이 확인: S1 입구 → S1_1 체크포인트에 바로 섬, 배너 모양, 에러 없음. 이어서 스테이지 첫 룸 체크포인트가 룸 왼쪽 끝(+1.5 m)이라 화면 왼쪽 끝에 서던 것을 오른쪽으로: S1-1 X 205.5, S2-1 505.5, S3-1 903.5(제단·벽과 안 겹침, 아래 바닥 확인). 낙하 리스폰도 같은 자리. 입구를 고른 동안 제자리 걷기(`PlaceAndWalk`)로 고정해 걷는 애니메이션이 나오던 것 → `PlayerController.Hold()`(`IsHeld`: 고정·입력 차단만, 리셋에서 풀림). R·입구 재진입도 막음.
+
+- **타이틀 [종료] (12-15, 사용자 요청)**: `GameRoot.QuitGame`. MCP: `ReadyPanel/QuitButton`(튜토리얼 버튼 복제, OnClick = QuitGame + 클릭음) Y −410, 위 버튼들을 90씩 올림(이어하기 −140·새 게임 −230·튜토리얼/게임 시작 −320). 플레이 확인: 버튼 배치, 누르면 플레이 모드 꺼짐.
+
