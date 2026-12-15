@@ -206,11 +206,13 @@ public class GameRoot : MonoBehaviour
     public void HandleFall()
     {
         runStats.AddFall();
+        runStats.ChooseFallRespawn(player, player.LastGroundPosition);
         RespawnToCheckpoint(false);
     }
 
     private void RespawnToCheckpoint(bool resetRoomObjects)
     {
+        if (resetRoomObjects) runStats.ForgetAltars();
         ResetScope scope = resetRoomObjects ? ResetScope.Room : ResetScope.Respawn;
         if (dimensionMode.Current == Dimension.Mode3D && !dimensionMode.IsTransitioning)
             resetRoutine = StartCoroutine(ResetUnderCover(scope));

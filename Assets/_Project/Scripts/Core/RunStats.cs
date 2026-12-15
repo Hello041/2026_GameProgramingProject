@@ -23,6 +23,8 @@ public class RunStats : MonoBehaviour, IResettable
     // 리스폰 위치. 마지막으로 지났거나 룸 출구로 도착한 체크포인트 (순서 비교 없음: 룸을 양방향으로 오간다)
     public Checkpoint CurrentCheckpoint { get; private set; }
     public Room CurrentRoom => CurrentCheckpoint.Room;
+    // 플레이어가 리셋 때 서는 자리. 낙하하면 밟아 본 제단일 수 있고, 그 밖에는 현재 체크포인트다.
+    public Vector3 RespawnPosition => fallRespawn ?? CurrentCheckpoint.transform.position;
     // 룸이 순간이동으로 떨어져 있어 현재 룸 높이만 쓴다.
     public float FallHeight => CurrentRoom.FallHeight;
     public int FinalSection => finalSection;
@@ -42,6 +44,9 @@ public class RunStats : MonoBehaviour, IResettable
     }
 
 
+    private Vector3? fallRespawn;
+    // 현재 룸에서 밟아 본 제단. 안 가 본 제단으로 살아나 퍼즐을 건너뛰지 않게 한다.
+    private readonly List<DimensionAltar> visitedAltars = new();
     private Room startRoom;
     private readonly List<Checkpoint> checkpoints = new();
 
@@ -95,8 +100,11 @@ public class RunStats : MonoBehaviour, IResettable
 
     // [게임 시작] 위치: 처음 = 시작 룸의 체크포인트(튜토리얼이 없으면 허브 도착 지점), 그 뒤 = 허브 중앙.
     // [튜토리얼]은 진행과 관계없이 시작 룸에서 시작한다.
-    public void MoveToStart(bool tutorial) =>
+    public void MoveToStart(bool tutorial)
+    {
         CurrentCheckpoint = tutorial || ClearedSections == 0 ? startRoom.Checkpoint : hubCenter;
+        ForgetAltars();
+    }
 
     public void StartStage()
     {
@@ -124,8 +132,47 @@ public class RunStats : MonoBehaviour, IResettable
 
     // 체크포인트 통과와 룸 출구 도착이 함께 쓴다. 허브 도착 지점은 튜토리얼에서 넘어올 때 걸어 들어가는 자리로만 쓰고,
     // 리스폰은 허브 중앙으로 한다(사용자 결정 2026-12-10).
-    public void PassCheckpoint(Checkpoint checkpoint) =>
+    public void PassCheckpoint(Checkpoint checkpoint)
+    {
+        Room from = CurrentRoom;
         CurrentCheckpoint = checkpoint == hub.Checkpoint ? hubCenter : checkpoint;
+        fallRespawn = null;
+        if (CurrentRoom != from) visitedAltars.Clear();
+    }
+
+    // 허브는 언제나 광장 중앙에서 살아나므로 기억하지 않는다.
+    public void VisitAltar(DimensionAltar altar)
+    {
+        if (altar.Room == CurrentRoom && CurrentRoom != hub && !visitedAltars.Contains(altar)) visitedAltars.Add(altar);
+    }
+
+    // 낙하: 마지막으로 서 있던 곳(from)에서 가장 가까운 밟아 본 제단 또는 현재 체크포인트. 2D에서는 화면상 거리로 잰다.
+    public void ChooseFallRespawn(PlayerController player, Vector3 from)
+    {
+        fallRespawn = null;
+        float nearest = Distance(CurrentCheckpoint.transform.position);
+        foreach (DimensionAltar altar in visitedAltars)
+        {
+            float distance = Distance(altar.RespawnPosition);
+            if (distance >= nearest || !player.FitsIn2D(altar.RespawnPosition)) continue;
+            nearest = distance;
+            fallRespawn = altar.RespawnPosition;
+        }
+
+        float Distance(Vector3 to)
+        {
+            Vector3 offset = to - from;
+            if (player.Mode == Dimension.Mode2D) offset.z = 0f;
+            return offset.magnitude;
+        }
+    }
+
+    // 룸 다시 시작: 퍼즐이 처음으로 돌아가므로 잠긴 문 너머 제단을 잊는다.
+    public void ForgetAltars()
+    {
+        fallRespawn = null;
+        visitedAltars.Clear();
+    }
 
     public bool IsInCheckpointSafeZone(Bounds bounds)
     {

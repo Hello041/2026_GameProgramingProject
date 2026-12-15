@@ -1,4 +1,5 @@
-// 룸 출구 빛기둥. 세로 사각형 하나에 좌우·위로 옅어지는 빛을 그린다. 배경 안개가 밝아 가산 대신 알파 혼합을 쓴다.
+// 룸 출구 빛. 세로 사각형에 좌우·위로 옅어지는 빛을 그린다. 배경 안개가 밝아 가산 대신 알파 혼합을 쓴다.
+// 면이 X를 향하면 3D에서 보이는 커튼(2D에서는 옆면이라 안 보임), Z를 향하면 2D(직교)에서만 보이는 화면 가장자리 빛.
 Shader "Game/LightBeam"
 {
     Properties
@@ -27,23 +28,25 @@ Shader "Game/LightBeam"
                 float _PulseSpeed;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half visible : TEXCOORD1; };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
+                bool facesZ = abs(TransformObjectToWorldNormal(input.normalOS).z) > 0.5;
+                output.visible = facesZ ? unity_OrthoParams.w : 1;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 half side = 1 - abs(input.uv.x * 2 - 1);
-                half up = 1 - input.uv.y;
+                half up = (1 - input.uv.y) * smoothstep(0, 0.08, input.uv.y); // 바닥 밖 허공에서 아랫변이 딱 잘려 보이지 않게
                 half pulse = 1 - _PulseAmount * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed));
-                return half4(_BaseColor.rgb, _BaseColor.a * smoothstep(0, 0.8, side) * up * pulse);
+                return half4(_BaseColor.rgb, _BaseColor.a * smoothstep(0, 0.8, side) * up * pulse * input.visible);
             }
             ENDHLSL
         }

@@ -30,6 +30,8 @@ public class PlayerController : MonoBehaviour, IResettable
     public bool LastJumpUsedCoyote { get; private set; }
     public bool LastJumpUsedBuffer { get; private set; }
     public Vector3 Position => rb.position;
+    // 마지막으로 땅에 서 있던 위치. 낙하 리스폰 자리를 고를 때 쓴다.
+    public Vector3 LastGroundPosition { get; private set; }
     public Rigidbody Body => rb;
     public Vector3 Velocity => rb.isKinematic ? Vector3.zero : rb.linearVelocity;
     public Vector2 MoveInput => moveInput;
@@ -138,12 +140,15 @@ public class PlayerController : MonoBehaviour, IResettable
         }
     }
 
+    // position(Rigidbody 위치)에 2D 몸으로 섰을 때 World·2D 전용 발판과 겹치지 않는지
+    public bool FitsIn2D(Vector3 position) =>
+        playerBody.IsClearIn2D(position) && !GhostPlatform.AnyTwoDOnlyOverlaps(playerBody.Body2DBounds(position));
+
     // 제단 E와 디버그 Tab이 함께 쓴다. 3D→2D는 겹침 검사를 통과해야 전환한다.
     public void RequestSwitch(float targetZ)
     {
         if (dimensionMode.IsTransitioning) return;
-        if (Mode == Dimension.Mode3D && (!playerBody.CanSwitchTo2D(targetZ)
-            || GhostPlatform.AnyTwoDOnlyOverlaps(playerBody.Body2DBounds(targetZ))))
+        if (Mode == Dimension.Mode3D && !FitsIn2D(new Vector3(rb.position.x, rb.position.y, targetZ)))
         {
             SwitchBlocked?.Invoke();
             return;
@@ -172,8 +177,13 @@ public class PlayerController : MonoBehaviour, IResettable
 
         GroundCollider = playerBody.FindGround(Mode);
         IsGrounded = GroundCollider != null;
-        if (IsGrounded) lastGroundedTime = Time.time;
+        if (IsGrounded)
+        {
+            lastGroundedTime = Time.time;
+            LastGroundPosition = rb.position;
+        }
         sensor.Scan(rb.position, Mode, IsGrounded);
+        if (IsGrounded && sensor.Altar != null) GameRoot.Instance.Stats.VisitAltar(sensor.Altar);
         // 출구 포탈·룸 출구에 닿아 이번 조회에서 고정되었다.
         if (rb.isKinematic) return;
 
@@ -446,7 +456,8 @@ public class PlayerController : MonoBehaviour, IResettable
         rb.isKinematic = true;
         rb.constraints = PlayerBody.ConstraintsFor(Dimension.Mode2D);
         // 카메라가 같은 프레임에 transform 위치를 읽으므로 transform도 함께 옮긴다.
-        Vector3 position = GameRoot.Instance.Stats.CurrentCheckpoint.transform.position;
+        Vector3 position = GameRoot.Instance.Stats.RespawnPosition;
+        LastGroundPosition = position;
         rb.position = position;
         transform.position = position;
         playerBody.SetBody(Dimension.Mode2D);

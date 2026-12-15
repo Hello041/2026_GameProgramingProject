@@ -88,10 +88,9 @@ public class PlayerBody : MonoBehaviour
     }
 
     // 2D 몸(누운 캡슐 2개 + 가운데 상자)보다 약간 작은 모양으로 World와의 겹침을 본다.
-    public bool CanSwitchTo2D(float targetZ)
+    public bool IsClearIn2D(Vector3 position)
     {
-        Vector3 center = rb.position + body.center;
-        center.z = targetZ;
+        Vector3 center = position + body.center;
         float inset = config.OverlapCheckInset;
         float radius = body.radius - inset;
         float circleOffset = body.height * 0.5f - body.radius;
@@ -106,11 +105,10 @@ public class PlayerBody : MonoBehaviour
                 groundMask, QueryTriggerInteraction.Ignore);
     }
 
-    // targetZ로 돌아갔을 때 2D 몸이 차지할 경계 상자 (겹침 여유만큼 줄임). 2D 전용 유령 발판 검사용.
-    public Bounds Body2DBounds(float targetZ)
+    // position에 섰을 때 2D 몸이 차지할 경계 상자 (겹침 여유만큼 줄임). 2D 전용 유령 발판 검사용.
+    public Bounds Body2DBounds(Vector3 position)
     {
-        Vector3 center = rb.position + body.center;
-        center.z = targetZ;
+        Vector3 center = position + body.center;
         float inset = config.OverlapCheckInset * 2f;
         return new Bounds(center, new Vector3(body.radius * 2f - inset, body.height - inset, body2D.size.z - inset));
     }
