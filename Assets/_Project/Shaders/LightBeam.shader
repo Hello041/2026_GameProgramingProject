@@ -7,6 +7,7 @@ Shader "Game/LightBeam"
         [HDR] _BaseColor ("색 (A = 진하기)", Color) = (1, 0.88, 0.4, 0.85)
         _PulseAmount ("밝기 출렁임", Range(0, 1)) = 0.2
         _PulseSpeed ("출렁임 속도", Float) = 2.5
+        _Boost2D ("2D 점 빽빽함 배율", Float) = 0.9
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "Game/LightBeam"
                 half4 _BaseColor;
                 half _PulseAmount;
                 float _PulseSpeed;
+                half _Boost2D;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
@@ -38,7 +40,7 @@ Shader "Game/LightBeam"
                 output.uv = input.uv;
                 bool facesZ = abs(TransformObjectToWorldNormal(input.normalOS).z) > 0.5;
                 output.visible = facesZ ? unity_OrthoParams.w : 1;
-                output.fade = facesZ ? 0.8 : 0.25; // 커튼은 땅 폭을 거의 다 채운다
+                output.fade = facesZ ? 1 : 0.25; // 커튼은 땅 폭을 거의 다 채운다
                 return output;
             }
 
@@ -56,7 +58,7 @@ Shader "Game/LightBeam"
                 if (unity_OrthoParams.w > 0.5)
                 {
                     uint2 cell = (uint2)(input.positionCS.xy / max(_OuterPixelSize, 1)) % 4;
-                    alpha = alpha > (Bayer[cell.y * 4 + cell.x] + 0.5) / 16;
+                    alpha = alpha * _Boost2D > (Bayer[cell.y * 4 + cell.x] + 0.5) / 16;
                 }
                 return half4(_BaseColor.rgb, alpha);
             }

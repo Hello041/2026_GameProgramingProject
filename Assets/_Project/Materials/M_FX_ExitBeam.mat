@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Boost2D: 0.9
     - _PulseAmount: 0.2
     - _PulseSpeed: 2.5
     m_Colors:
