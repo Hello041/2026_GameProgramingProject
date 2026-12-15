@@ -29,7 +29,7 @@ Shader "Game/LightBeam"
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half visible : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half visible : TEXCOORD1; half fade : TEXCOORD2; };
 
             Varyings Vert(Attributes input)
             {
@@ -38,15 +38,16 @@ Shader "Game/LightBeam"
                 output.uv = input.uv;
                 bool facesZ = abs(TransformObjectToWorldNormal(input.normalOS).z) > 0.5;
                 output.visible = facesZ ? unity_OrthoParams.w : 1;
+                output.fade = facesZ ? 0.8 : 0.25; // 커튼은 땅 폭을 거의 다 채운다
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 half side = 1 - abs(input.uv.x * 2 - 1);
-                half up = (1 - input.uv.y) * smoothstep(0, 0.08, input.uv.y); // 바닥 밖 허공에서 아랫변이 딱 잘려 보이지 않게
+                half up = 1 - input.uv.y;
                 half pulse = 1 - _PulseAmount * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed));
-                return half4(_BaseColor.rgb, _BaseColor.a * smoothstep(0, 0.8, side) * up * pulse * input.visible);
+                return half4(_BaseColor.rgb, _BaseColor.a * smoothstep(0, input.fade, side) * up * pulse * input.visible);
             }
             ENDHLSL
         }
