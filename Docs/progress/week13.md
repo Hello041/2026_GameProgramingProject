@@ -368,6 +368,7 @@
 - **최종 결과**: `S1`~`S3` → `Stage 1`~`Stage 3` (입장 배너와 같게).
 - **장식**: 2D에서 제단 4곳·버튼 3곳을 가리던 풀·꽃·돌 삭제. 지형을 다시 만들면(`TerrainChunk`) `Decorations` 쪽은 다시 생길 수 있음.
 - **룸 출구 빛**: 2D·3D 모두 높이 3.2 m, 안쪽 4 m까지 점점 옅게(3D는 연한 빛 덩어리 `Volume3D`). 빛 커튼·판정의 Z 폭을 그 출구의 땅 폭에 맞춤(처음엔 모두 6 m였는데 좁은 길에선 허공까지 나가고 S3-3 위 턱에선 모자라 떨어짐), 2D에서는 화면 끝에 노란 도트 점으로 보임(반투명 빛은 2D 팔레트 처리에서 배경색으로 바뀌어 안 보였음). 안개에 덮이지 않게 렌더 큐 3100.
-- 남은 일: 빌드가 바꾼 설정 파일(`Assets/Settings`, `ProjectSettings`) 정리, 제품 이름 변경, 안 쓰는 AI 추론 패키지 셰이더 확인.
+- 남은 일: 빌드가 바꾼 설정 파일(`Assets/Settings`, `ProjectSettings`) 정리, 안 쓰는 AI 추론 패키지 셰이더 확인.
 - **허브 남쪽 문** `M_DoorSouth`: Z 6 → 2 m(앞면 위치 그대로). 블록을 안 밀고 옆으로 뛰어 돌아갈 수 있게 됨(S2를 깨기 전에는 진행 잠금이 막음).
 - **잠긴 입구 안내**: 자물쇠 3개 자식 `Notice`(`LockedEntranceNotice`, Interaction 트리거). 앞에 서면 "스테이지 N 잠김 / … 클리어 후 열립니다". 잠금은 `RoomExit.requiredCleared` 하나뿐.
+- **제품 이름**: `2026_GameProgramingProject` → `Owlet's View`(저장 기록 위치도 새로 시작). 정식 빌드 `Builds/Windows/OwletsView.exe`(143 MB) 성공, 시작 오류 없음. 빌드본으로 처음부터 끝까지 플레이는 아직.
