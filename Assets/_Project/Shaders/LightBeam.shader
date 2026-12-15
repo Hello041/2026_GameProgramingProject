@@ -42,12 +42,23 @@ Shader "Game/LightBeam"
                 return output;
             }
 
+            // 2D 화면은 PixelGrid가 24색 팔레트로 바꿔서 반투명 빛은 배경색이 되어 사라진다.
+            // 그래서 2D 빛은 도트 크기에 맞춘 불투명한 점의 빽빽함으로 옅어짐을 나타낸다 (4x4 Bayer).
+            float _OuterPixelSize; // DimensionFX 전역 값
+            static const half Bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
             half4 Frag(Varyings input) : SV_Target
             {
                 half side = 1 - abs(input.uv.x * 2 - 1);
                 half up = 1 - input.uv.y;
                 half pulse = 1 - _PulseAmount * (0.5 + 0.5 * sin(_Time.y * _PulseSpeed));
-                return half4(_BaseColor.rgb, _BaseColor.a * smoothstep(0, input.fade, side) * up * pulse * input.visible);
+                half alpha = _BaseColor.a * smoothstep(0, input.fade, side) * up * pulse * input.visible;
+                if (unity_OrthoParams.w > 0.5)
+                {
+                    uint2 cell = (uint2)(input.positionCS.xy / max(_OuterPixelSize, 1)) % 4;
+                    alpha = alpha > (Bayer[cell.y * 4 + cell.x] + 0.5) / 16;
+                }
+                return half4(_BaseColor.rgb, alpha);
             }
             ENDHLSL
         }
