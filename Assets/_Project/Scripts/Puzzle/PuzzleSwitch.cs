@@ -25,6 +25,11 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
     [SerializeField] private float toggleDipTime = 0.25f;
     [Tooltip("블록이 판 밖으로 나와도 되는 여유 (m). 블록 바닥이 판 안에 다 들어와야 눌린다")]
     [SerializeField] private float blockFitTolerance = 0.15f;
+    [SerializeField] private AudioSource sfx;
+    [Tooltip("B로 바뀔 때 (켜짐·눌림)")]
+    [SerializeField] private AudioClip onClip;
+    [Tooltip("A로 돌아갈 때 (꺼짐·뗌)")]
+    [SerializeField] private AudioClip offClip;
 
     private readonly Collider[] hits = new Collider[8];
     private Room room;
@@ -38,7 +43,8 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        if (movers == null || movers.Length == 0 || trigger == null || visual == null || materialA == null || materialB == null)
+        if (movers == null || movers.Length == 0 || trigger == null || visual == null || materialA == null || materialB == null
+            || sfx == null || onClip == null || offClip == null)
             Debug.LogError("PuzzleSwitch: 인스펙터 참조가 비어 있습니다.", this);
         room = GetComponentInParent<Room>();
         if (room == null) Debug.LogWarning("PuzzleSwitch: Room 부모가 없어 룸 다시 시작에서 빠집니다.", this);
@@ -83,6 +89,7 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
         isB = pressed;
         foreach (TriggeredMover mover in movers) mover.MoveTo(isB);
         ShowState();
+        PlayClick();
     }
 
     private bool HasBlockOn()
@@ -111,6 +118,7 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
         foreach (TriggeredMover mover in movers) mover.Toggle();
         dipLeft = toggleDipTime;
         ShowState();
+        PlayClick();
     }
 
     // 토글 눌림 반응(원칙 12): 바로 눌렸다가 천천히 올라온다.
@@ -121,6 +129,8 @@ public class PuzzleSwitch : MonoBehaviour, IResettable
         float t = dipLeft / toggleDipTime;
         visual.transform.localPosition = visualRest + Vector3.down * (pressDepth * t * t);
     }
+
+    private void PlayClick() => sfx.PlayOneShot(isB ? onClip : offClip);
 
     private void ShowState()
     {

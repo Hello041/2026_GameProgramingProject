@@ -21,6 +21,9 @@ public class TriggeredMover : MonoBehaviour, IResettable
     [SerializeField] private LayerMask blockMask;
     [Tooltip("대상 윗면 위로 '위에 있음'을 검사하는 높이 (m)")]
     [SerializeField] private float topCheckHeight = 0.1f;
+    [SerializeField] private AudioSource sfx;
+    [Tooltip("출발할 때 (문·계단·발판이 움직이기 시작함)")]
+    [SerializeField] private AudioClip moveClip;
 
     // 옆에 닿아 있기만 한 플레이어를 경로로 보지 않도록 검사 상자를 줄이는 두께
     private const float Skin = 0.02f;
@@ -44,7 +47,7 @@ public class TriggeredMover : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        if (rb == null || box == null) Debug.LogError("TriggeredMover: 인스펙터 참조가 비어 있습니다.", this);
+        if (rb == null || box == null || sfx == null || moveClip == null) Debug.LogError("TriggeredMover: 인스펙터 참조가 비어 있습니다.", this);
         positionA = rb.position;
         boundsOffset = box.bounds.center - rb.position;
         halfSize = box.bounds.extents;
@@ -88,6 +91,7 @@ public class TriggeredMover : MonoBehaviour, IResettable
         {
             if (!pushesPlayer && IsBlocked(from, to)) return;
             started = true;
+            sfx.PlayOneShot(moveClip);
         }
 
         float nextElapsed = Mathf.Min(elapsed + Time.fixedDeltaTime, duration);

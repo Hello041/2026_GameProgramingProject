@@ -31,6 +31,15 @@ public class GameRoot : MonoBehaviour
     [SerializeField] private InputActionReference pauseAction;
     [Tooltip("스테이지 결과를 보여 준 뒤 허브로 자동 이동하기까지 시간 (초)")]
     [SerializeField] private float resultShowTime = 2f;
+    [Tooltip("허브 입구를 고른 뒤 들어가기까지 멈춰 연출을 보여 주는 시간 (초)")]
+    [SerializeField] private float stageEnterDelay = 0.6f;
+    [SerializeField] private AudioSource sfx;
+    [Tooltip("룸 출구로 넘어갈 때")]
+    [SerializeField] private AudioClip travelClip;
+    [Tooltip("출구 포탈에 닿아 스테이지를 깼을 때")]
+    [SerializeField] private AudioClip clearClip;
+
+    public float ResultShowTime => resultShowTime;
 
     public RunStats Stats => runStats;
     public GameState State { get; private set; } = GameState.Ready;
@@ -49,7 +58,7 @@ public class GameRoot : MonoBehaviour
             return;
         }
         Instance = this;
-        if (runStats == null || dimensionMode == null || cameraController == null || player == null || roomResetAction == null || pauseAction == null)
+        if (runStats == null || dimensionMode == null || cameraController == null || player == null || roomResetAction == null || pauseAction == null || sfx == null || travelClip == null || clearClip == null)
             Debug.LogError("GameRoot: 인스펙터 참조가 비어 있습니다.", this);
     }
 
@@ -121,6 +130,7 @@ public class GameRoot : MonoBehaviour
         if (State != GameState.Playing) return;
         int section = runStats.CurrentRoom.Section;
         runStats.ClearSection(section);
+        sfx.PlayOneShot(clearClip);
         if (section == runStats.FinalSection)
         {
             SetState(GameState.FinalResult);
@@ -208,6 +218,22 @@ public class GameRoot : MonoBehaviour
 
     // 룸 출구에 닿음(2D 화면 밖). 낙하 리스폰과 같은 리셋으로 2D·도착 룸에 옮기고(퍼즐 유지),
     // 카메라가 넘어온 쪽에서 먼저 밀려 들어온 뒤 플레이어가 화면 밖에서 도착 체크포인트까지 뒤따라 걷는다.
+    // 허브 입구 E: 그 자리에 멈춰 고른 연출(소리·빛·깃발)을 보여 준 뒤 들어간다.
+    public void EnterStage(RoomExit exit)
+    {
+        if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
+        StartCoroutine(EnterStageRoutine(exit));
+    }
+
+    private IEnumerator EnterStageRoutine(RoomExit exit)
+    {
+        // 제자리 걷기로 고정·입력 차단(일시정지 중에는 시간이 멈춰 같이 기다린다).
+        player.PlaceAndWalk(player.Position, player.Position, stageEnterDelay);
+        exit.PlaySelected(stageEnterDelay);
+        while (player.IsWalking) yield return null;
+        TravelThrough(exit);
+    }
+
     public void TravelThrough(RoomExit exit)
     {
         if (State != GameState.Playing || dimensionMode.IsTransitioning || player.IsWalking) return;
@@ -221,6 +247,7 @@ public class GameRoot : MonoBehaviour
         bool enteringStage = room.IsStage && room.Section != fromRoom.Section;
         if (fromRoom.Section == 1 && room.Section != 1) runStats.ClearSection(1);
         runStats.PassCheckpoint(arrival);
+        sfx.PlayOneShot(travelClip);
         ResetAll(enteringStage ? ResetScope.Stage : ResetScope.Respawn);
         if (enteringStage) runStats.StartStage();
         cameraController.SlideIn(exit.Direction);

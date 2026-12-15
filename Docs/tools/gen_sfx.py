@@ -69,3 +69,62 @@ tt = t(0.12)
 x = np.sin(2 * np.pi * np.geomspace(120, 55, tt.size) * tt) + 0.3 * lowpass(rng.standard_normal(tt.size), 12)
 save("SFX_BlockStop", x * np.exp(-tt * 35), 0.7)
 print("ok")
+
+# --- 12-15 추가 (위 소리는 rng 순서가 같아 그대로) ---
+
+# 스위치 켜짐: 짧은 딸깍 + 위로 두 음 0.2초
+def blip(fr, sec):
+    tt = t(sec)
+    return (np.sin(2 * np.pi * fr * tt) + 0.3 * np.sin(4 * np.pi * fr * tt)) * np.exp(-tt * 18)
+
+click = lowpass(rng.standard_normal(int(SR * 0.012)), 3) * np.linspace(1, 0, int(SR * 0.012))
+save("SFX_SwitchOn", np.concatenate([click, blip(660, 0.07), blip(990, 0.14)]), 0.5)
+# 스위치 꺼짐: 딸깍 + 아래로 두 음
+save("SFX_SwitchOff", np.concatenate([click, blip(740, 0.07), blip(494, 0.14)]), 0.45)
+
+# 허브 입구 선택: 반짝이며 올라가는 벨 아르페지오 + 위에 퍼지는 화음 0.9초
+tt = t(0.9)
+x = np.zeros(tt.size)
+for i, fr in enumerate((523.3, 659.3, 784.0, 1046.5, 1318.5)):
+    s = int(SR * 0.06 * i)
+    seg = tt[: tt.size - s]
+    x[s:] += (np.sin(2 * np.pi * fr * seg) + 0.4 * np.sin(2 * np.pi * fr * 2.01 * seg)) * np.exp(-seg * 6)
+x += 0.35 * sum(np.sin(2 * np.pi * fr * tt) for fr in (523.3, 784.0, 1046.5)) * np.clip(tt / 0.2, 0, 1) * np.exp(-tt * 3.5)
+save("SFX_StageEnter", x, 0.55)
+print("ok2")
+
+# --- 12-15 나머지 효과음 ---
+
+# 점프: 작게 올라가는 부드러운 음 0.1초 (홀드 연속 점프로 자주 나므로 조용하게)
+tt = t(0.1)
+x = np.sin(2 * np.pi * np.cumsum(np.geomspace(330, 620, tt.size)) / SR) * env(tt.size, 0.004, 0.7)
+save("SFX_Jump", x, 0.3)
+
+# 착지: 짧고 둔탁한 톡 0.09초
+tt = t(0.09)
+x = np.sin(2 * np.pi * np.geomspace(160, 70, tt.size) * tt) + 0.5 * lowpass(rng.standard_normal(tt.size), 8)
+save("SFX_Land", x * np.exp(-tt * 45), 0.45)
+
+# 룸 이동: 옆으로 스치는 바람 0.4초 (잡음 대역을 위로 쓸어 올림)
+tt = t(0.4)
+noise = rng.standard_normal(tt.size)
+x = sum(lowpass(noise, k) * w for k, w in ((40, 1.0), (12, 0.6), (5, 0.3)))
+x *= np.sin(np.pi * np.clip(tt / 0.4, 0, 1)) ** 1.5
+save("SFX_RoomTravel", x, 0.4)
+
+# 클리어: 8비트 팡파르 1.1초 (도-미-솔-도 뒤에 화음 길게)
+notes = [(523.3, 0.1), (659.3, 0.1), (784.0, 0.1), (1046.5, 0.12)]
+x = np.concatenate([square(fr, t(d)) * env(int(SR * d), 0.003, 0.25) for fr, d in notes])
+tt = t(0.7)
+chord = sum(square(fr, tt) for fr in (523.3, 659.3, 784.0)) / 3 + 0.5 * np.sin(2 * np.pi * 1046.5 * tt)
+save("SFX_Clear", np.concatenate([x, chord * np.exp(-tt * 3.2)]), 0.45)
+
+# 이동 오브젝트 출발: 낮게 갈리는 소리 0.45초
+tt = t(0.45)
+x = (square(55, tt) * 0.3 + lowpass(rng.standard_normal(tt.size), 30) * 2) * (1 + 0.4 * np.sin(2 * np.pi * 22 * tt))
+save("SFX_MoverMove", lowpass(x, 6) * env(tt.size, 0.05, 0.5), 0.4)
+
+# UI 버튼: 짧은 틱 0.05초
+tt = t(0.05)
+save("SFX_UIClick", (np.sin(2 * np.pi * 1200 * tt) + 0.4 * square(2400, tt)) * np.exp(-tt * 90), 0.4)
+print("ok3")

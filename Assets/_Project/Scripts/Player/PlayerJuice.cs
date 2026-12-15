@@ -8,6 +8,10 @@ public class PlayerJuice : MonoBehaviour
     [SerializeField] private Transform sprite;
     [Tooltip("발밑 먼지 (World 시뮬레이션 공간, 자동 재생 끔)")]
     [SerializeField] private ParticleSystem dust;
+    [SerializeField] private AudioSource sfx;
+    [SerializeField] private AudioClip jumpClip;
+    [Tooltip("minLandSpeed 이상으로 떨어져 내릴 때만")]
+    [SerializeField] private AudioClip landClip;
     [Tooltip("점프 순간 크기 배율 (가로, 세로)")]
     [SerializeField] private Vector2 jumpStretch = new Vector2(0.8f, 1.25f);
     [Tooltip("착지 순간 크기 배율 (가로, 세로)")]
@@ -31,7 +35,7 @@ public class PlayerJuice : MonoBehaviour
 
     private void Awake()
     {
-        if (player == null || sprite == null || dust == null) Debug.LogError("PlayerJuice: 인스펙터 참조가 비어 있습니다.", this);
+        if (player == null || sprite == null || dust == null || sfx == null || jumpClip == null || landClip == null) Debug.LogError("PlayerJuice: 인스펙터 참조가 비어 있습니다.", this);
         baseScale = sprite.localScale;
     }
 
@@ -42,6 +46,7 @@ public class PlayerJuice : MonoBehaviour
     {
         scale = jumpStretch;
         dust.Emit(jumpDustCount);
+        sfx.PlayOneShot(jumpClip);
     }
 
     private void Update()
@@ -54,6 +59,7 @@ public class PlayerJuice : MonoBehaviour
             {
                 scale = landSquash;
                 dust.Emit(landDustCount);
+                sfx.PlayOneShot(landClip);
             }
             fallSpeed = 0f;
         }
