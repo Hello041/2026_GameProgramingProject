@@ -251,6 +251,8 @@ public class PlayerController : MonoBehaviour, IResettable
         {
             velocity.x = direction.x * config.MoveSpeed;
             velocity.z = direction.z * config.MoveSpeed;
+            if (IsGrounded && velocity.y <= 0f)
+                rb.position += Vector3.up * playerBody.StepRise(rb.position, direction, Mode, config.StepHeight);
         }
         else if (IsGrounded)
         {

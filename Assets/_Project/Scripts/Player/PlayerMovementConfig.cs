@@ -7,6 +7,8 @@ public class PlayerMovementConfig : ScriptableObject
     [SerializeField] private float moveSpeed = 6f;
     [Tooltip("접지 상태에서 입력이 없을 때 수평 감속 (m/s²)")]
     [SerializeField] private float groundDeceleration = 60f;
+    [Tooltip("걸어서 바로 올라서는 턱 높이 (제단 받침 0.15 m). 캡슐이 모서리에 걸려 버벅이지 않게")]
+    [SerializeField] private float stepHeight = 0.2f;
 
     [Header("점프")]
     [SerializeField] private float jumpHeight = 2f;
@@ -45,6 +47,7 @@ public class PlayerMovementConfig : ScriptableObject
 
     public float MoveSpeed => moveSpeed;
     public float GroundDeceleration => groundDeceleration;
+    public float StepHeight => stepHeight;
     public float CoyoteTime => coyoteTime;
     public float JumpBufferTime => jumpBufferTime;
     public float GroundCheckDistance => groundCheckDistance;

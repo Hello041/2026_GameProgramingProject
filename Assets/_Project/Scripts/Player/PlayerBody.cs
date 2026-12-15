@@ -37,6 +37,14 @@ public class PlayerBody : MonoBehaviour
         return found ? hit.point.y + body.height * 0.5f - body.center.y : point.y - body.radius;
     }
 
+    // 가는 방향 바로 앞에 maxStep 이하로 높은 윗면이 있으면 그만큼 올라설 높이, 없으면 0.
+    public float StepRise(Vector3 position, Vector3 direction, Dimension mode, float maxStep)
+    {
+        Vector3 front = position + direction.normalized * (body.radius + 0.05f);
+        float rise = StandingY(front, mode) - position.y;
+        return rise > 0.03f && rise <= maxStep ? rise : 0f;
+    }
+
     private void Awake()
     {
         if (config == null || rb == null || body == null || body2D == null)
