@@ -372,3 +372,4 @@
 - **허브 남쪽 문** `M_DoorSouth`: Z 6 → 2 m(앞면 위치 그대로). 블록을 안 밀고 옆으로 뛰어 돌아갈 수 있게 됨(S2를 깨기 전에는 진행 잠금이 막음).
 - **잠긴 입구 안내**: 자물쇠 3개 자식 `Notice`(`LockedEntranceNotice`, Interaction 트리거). 앞에 서면 "스테이지 N 잠김 / … 클리어 후 열립니다". 잠금은 `RoomExit.requiredCleared` 하나뿐.
 - **제품 이름**: `2026_GameProgramingProject` → `Owlet's View`(저장 기록 위치도 새로 시작). 정식 빌드 `Builds/Windows/OwletsView.exe`(143 MB) 성공, 시작 오류 없음. 빌드본으로 처음부터 끝까지 플레이는 아직.
+- **제출 준비 (12-15)**: `README.md` 추가(실행·조작, Owlet 그림 준비 방법). `Assets/ThirdParty`가 통째로 git 제외라 다른 PC에서 그림을 받아 넣어도 GUID가 달라 연결되지 않던 것 → 쓰는 Owlet 시트 4장의 `.meta`만 커밋(그림 원본은 제외). 새로 받은 저장소로 열어 보는 확인은 아직 안 함.
